@@ -7,7 +7,7 @@
 //   node scripts/home-listings.mjs <folder of search results> [YYYY-MM-DD]
 //
 // Each input file is one search result as JSON ({results: [{result: {...}}],
-// resultCounts}), one town per file, saved from Zillow's property search (in my
+// resultCounts}), one town (or a few small neighbours) per file, saved from Zillow's property search (in my
 // case, the Zillow connector in a Claude session). The raw files are not
 // committed. Output columns are listed in the file itself ("cols").
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,8 @@ for (const file of readdirSync(dir).filter((f) => /\.(json|txt)$/.test(f)).sort(
   const town = Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0];
   if (!town) continue;
   const st = all.find((h) => h.formattedAddress?.stateOrProvince)?.formattedAddress.stateOrProvince || 'CO';
-  towns[`${town}, ${st}`] = data.resultCounts?.totalMatchingCount ?? count[town];
+  // A search over several small towns at once: its count isn't one town's.
+  if (count[town] >= all.length * 0.85) towns[`${town}, ${st}`] = data.resultCounts?.totalMatchingCount ?? count[town];
   for (const h of all) {
     const ll = h.geoRegion?.latLong, a = h.formattedAddress;
     if (!ll || h.geoRegion.isBadGeocode || !a?.line1 || !HOMES.has(h.homeType) || !(h.price?.filteredPrice > 0)) continue;

@@ -157,9 +157,11 @@
         msg.textContent = "Finding the route…";
         dest = await geocode(toText); destName = toText;
       } else if (demo) {
-        from = (await geocode(DEMO_FROM)).p;
+        // A page can offer other demo routes: <select id="demoRoute"> with "From|To" values.
+        const [demoFrom, demoTo] = has("demoRoute") ? $("demoRoute").value.split("|") : [DEMO_FROM, DEMO_TO];
+        from = (await geocode(demoFrom)).p;
         msg.textContent = "Finding the route…";
-        dest = await geocode(DEMO_TO); destName = DEMO_TO;
+        dest = await geocode(demoTo); destName = demoTo;
       } else {
         from = await myPosition();
       }
@@ -1241,7 +1243,9 @@
     list.hidden = !t.nearbyOpen;
     $("nearbyMore").hidden = false;
     $("nearbyMore").textContent = t.nearbyOpen ? "Hide the full list" : `Show all ${near.length}, cheapest first`;
-    $("nearbySnap").textContent = `Listed on Zillow on ${dateName(d.asOf)}. Some may have sold since.`;
+    // The snapshot is meant to be refreshed at least every three months.
+    const old = (Date.now() - Date.parse(d.asOf)) / 864e5 > 92;
+    $("nearbySnap").textContent = `Listed on Zillow on ${dateName(d.asOf)}. Some may have sold since.${old ? " This list is more than three months old." : ""}`;
     if (has("snapDate")) $("snapDate").textContent = dateName(d.asOf);
   }
 
