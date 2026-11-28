@@ -41,11 +41,15 @@
   <section id="setup" class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">What does a home cost here?</h2>
     <div class="road" aria-hidden="true"></div>
-    <p class="muted small">Each time you cross into a new town or county, guess its typical home value from four choices. Homes for sale near you stay on screen the whole trip, at the low, middle and high end, with how far away each one is. On quiet stretches it asks about towns nearby. The price questions work anywhere in the US; the homes for sale cover 38 Colorado towns for now.</p>
+    <p class="muted small">Each time you cross into a new town or county, guess its typical home value from four choices. Homes for sale near you stay on screen the whole trip, at the low, middle and high end, with how far away each one is. On quiet stretches it asks about towns nearby. The price questions work anywhere in the US. The homes for sale cover the Front Range and the drive from Phoenix to Boulder by Flagstaff, Moab, Grand Junction and Vail.</p>
     <label class="check"><input type="checkbox" id="passenger"> <span>I’m a passenger. The driver keeps their eyes on the road and doesn’t play.</span></label>
     <div class="row">
       <button class="btn grow" id="start" type="button" disabled>Start</button>
     </div>
+    <select id="demoRoute" aria-label="Demo route">
+      <option value="Boulder, Colorado|Colorado Springs, Colorado">Boulder to Colorado Springs</option>
+      <option value="Phoenix, Arizona|Boulder, Colorado">Phoenix to Boulder</option>
+    </select>
     <div class="row">
       <button class="btn alt grow" id="demo" type="button">Demo drive</button>
       <select id="speed" aria-label="Demo speed" style="width:auto">
@@ -55,7 +59,7 @@
       </select>
     </div>
     <p class="msg" id="setupMsg" role="status" aria-live="polite"></p>
-    <p class="muted small">Demo drive goes from Boulder to Colorado Springs at high speed, with no GPS, so you can try it at home.</p>
+    <p class="muted small">Demo drive follows the chosen route at high speed, with no GPS, so you can try it at home.</p>
   </section>
   <section id="pastCard" class="card" hidden aria-labelledby="past-title">
     <h2 id="past-title" class="label">Past games</h2>
