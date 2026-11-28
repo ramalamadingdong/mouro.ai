@@ -41,7 +41,7 @@
   <section id="setup" class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">What does a home cost here?</h2>
     <div class="road" aria-hidden="true"></div>
-    <p class="muted small">Each time you cross into a new town or county, guess its typical home value from four choices. Then see homes for sale there at the low, middle and high end. On quiet stretches it asks about towns nearby. Works anywhere in the US; the for-sale homes cover the Front Range for now.</p>
+    <p class="muted small">Each time you cross into a new town or county, guess its typical home value from four choices. Homes for sale near you stay on screen the whole trip, at the low, middle and high end, with how far away each one is. On quiet stretches it asks about towns nearby. The price questions work anywhere in the US; the homes for sale cover 38 Colorado towns for now.</p>
     <label class="check"><input type="checkbox" id="passenger"> <span>I’m a passenger. The driver keeps their eyes on the road and doesn’t play.</span></label>
     <div class="row">
       <button class="btn grow" id="start" type="button" disabled>Start</button>
@@ -91,13 +91,22 @@
       <p class="fact" id="triviaFact" style="margin-top:10px" hidden></p>
       <p class="fact" id="triviaLately" style="margin-top:8px" hidden></p>
       <div class="listings" id="listings"></div>
-      <p class="small" style="margin-top:8px"><a id="triviaLink" target="_blank" rel="noreferrer">All homes for sale here on Zillow</a></p>
+      <p class="small" style="margin-top:8px"><a id="triviaLink" target="_blank" rel="noreferrer">This town on Zillow</a></p>
     </div>
     <p class="muted small" id="triviaWait"></p>
   </section>
+  <section id="nearbyCard" class="card" hidden aria-labelledby="nearby-title">
+    <p class="label">Homes for sale near you</p>
+    <h2 id="nearby-title"></h2>
+    <p class="muted small" id="nearbyNote"></p>
+    <div class="listings" id="nearbyTiers"></div>
+    <button class="btn alt" id="nearbyMore" type="button" hidden></button>
+    <div class="listings" id="nearbyAll" hidden></div>
+    <p class="muted small" id="nearbySnap"></p>
+  </section>
 
   <footer>
-    <span>Your location goes to OpenStreetMap to find the town you’re in, and, rounded to about a kilometre, to Wikidata to find towns nearby. To look up prices, the page then loads a file of home values for your state from mouro.ai, which tells mouro.ai the state but not where you are in it. Your position is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
+    <span>Your location goes to OpenStreetMap to find the town you’re in, and, rounded to about a kilometre, to Wikidata to find towns nearby. To look up prices, the page then loads a file of home values for your state from mouro.ai, which tells mouro.ai the state but not where you are in it. It finds the homes for sale near you on the phone itself, from a list it loads whole. Your position is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
     <span>Home values: <a href="https://www.zillow.com/research/data/" target="_blank" rel="noreferrer">Zillow Home Value Index</a> (<span id="zhviMonth">monthly</span>) · homes for sale from <a href="https://www.zillow.com/" target="_blank" rel="noreferrer">Zillow</a>, as listed on <span id="snapDate">the snapshot date</span>, so some may have sold · map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></span>
   </footer>
 </main>

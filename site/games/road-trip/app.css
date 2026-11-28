@@ -183,3 +183,5 @@
   .home { display: grid; gap: 2px; padding: 11px 13px; border-radius: 14px; background: var(--deep); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
   .home strong { font-size: 1.05rem; }
   .home .addr { color: var(--teal); font-size: .88rem; }
+  .home .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .home .away { color: var(--muted); font-size: .85rem; white-space: nowrap; }

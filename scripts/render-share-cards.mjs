@@ -278,7 +278,7 @@ const games = [
   {
     name: 'home-price-guess',
     title: 'Home Price Guess',
-    text: 'In each new town, guess the typical home value, then see homes for sale there at the low, middle and high end.',
+    text: 'In each new town, guess the typical home value. Homes for sale near you stay on screen, at the low, middle and high end.',
     tags: ['Passengers', 'Live GPS', 'Demo drive'],
     path: 'mouro.ai/games/road-trip/homes',
     a: '#2f7a5c', b: '#10291f', ink: '#f4c542',
