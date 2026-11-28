@@ -209,6 +209,7 @@
     $("progress").hidden = !trip.route;
     $("leftLabel").textContent = trip.route ? "To go" : "Places";
     if (trip.trivia) { $("triviaCard").hidden = false; setTriviaIdle("The first question arrives as soon as we know which town we’re in."); }
+    if (trip.homes) { $("nearbyCard").hidden = false; $("nearby-title").textContent = "Finding homes for sale near you…"; $("nearbyTiers").textContent = ""; $("nearbyAll").textContent = ""; $("nearbyMore").hidden = true; $("nearbyNote").textContent = ""; }
     if (trip.photo) { $("photoCard").hidden = false; resetPhotoCard("Looking for a photo along the road ahead…"); }
     window.scrollTo({ top: 0 });
   }
@@ -225,6 +226,7 @@
   function onFix(p) {
     if (!trip || trip.done) return;
     trip.pos = p;
+    if (trip.homes) updateNearby();
     if (p[1] > 18 && p[1] < 72 && p[0] < -50) trip.imperial = true; // US, as far as distances go
     if (trip.route) {
       const s = snap(trip.route, p, trip.snap.i);
@@ -305,6 +307,7 @@
     $("trip").hidden = true;
     if (has("triviaCard")) $("triviaCard").hidden = true;
     if (has("photoCard")) $("photoCard").hidden = true;
+    if (has("nearbyCard")) $("nearbyCard").hidden = true;
     $("setup").hidden = false;
     updateStartButton(); // the passenger box is still ticked: Start works again
     renderHistory();
@@ -1051,6 +1054,8 @@
   }
 
   function showTrivia(q) {
+    trip.awaitingAnswer = true;
+    if (trip.homes) updateNearby();
     const card = $("triviaCard");
     card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
     navigator.vibrate?.(60);
@@ -1093,7 +1098,7 @@
     $("triviaLately").hidden = !q.lately;
     $("triviaFact").hidden = !q.fact;
     $("triviaLink").href = q.link; $("triviaLink").hidden = !q.link;
-    if (q.questionKind === "homes") renderListings(q);
+    if (q.questionKind === "homes") { renderListings(q); trip.awaitingAnswer = false; updateNearby(true); }
     $("triviaAfter").hidden = false;
     const t = trip;
     // Leave the fact up a while, then move on to anything waiting.
@@ -1103,8 +1108,8 @@
   // ── Home price guess ────────────────────────────────────────────────────
   // The answer is Zillow's typical home value (ZHVI) for the town, or its
   // county when Zillow has no figure for the town; that covers the whole US.
-  // After answering: homes for sale there from a dated snapshot of Zillow
-  // listings (Front Range towns only, for now). Both files are made by
+  // Homes for sale near the car come from a dated snapshot of Zillow listings
+  // (Colorado towns, for now; see renderNearby). Both files are made by
   // scripts/home-values.mjs and scripts/home-listings.mjs.
   const HOMES_DATA = "/games/road-trip/homes/data";
   const homeFiles = {};
@@ -1147,11 +1152,11 @@
     const town = plainTown(item.name);
     const where = hit.fallback ? `${hit.place}, where ${town} is` : hit.place;
     const { options, answer } = numberChoices(hit.value, [0.5, 0.62, 0.75, 1.3, 1.55, 1.9, 2.4], money);
-    const snap = item.kind === "town" ? listings?.towns?.[`${town}, ${st}`] || null : null;
+    const forSale = item.kind === "town" ? listings?.towns?.[`${town}, ${st}`] || null : null;
     return {
       questionKind: "homes", title: `${town}, ${st}`, nearby: item.nearby, firstFix: item.firstFix,
       question: `What’s the typical home value in ${where}?`,
-      options, answer, snap, asOf: listings?.asOf, town, isCounty: item.kind === "county",
+      options, answer, forSale, asOf: listings?.asOf, town, isCounty: item.kind === "county",
       detail: `Zillow’s typical home value for ${hit.place} is ${dollars(hit.value)} (${monthName(values.month)}).`,
       link: `https://www.zillow.com/${`${town} ${st}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}/`,
     };
@@ -1159,30 +1164,93 @@
 
   function renderListings(q) {
     const box = $("listings"); box.textContent = "";
-    const s = q.snap;
-    const para = (text, cls) => { const el = document.createElement("p"); el.textContent = text; if (cls) el.className = cls; return el; };
-    if (!s) {
-      if (!q.isCounty) box.append(para(`No snapshot of homes for sale in ${q.town} yet. Zillow has the current listings.`, "muted small"));
-      return;
-    }
-    box.append(para(`${nf(s.forSale)} homes for sale in ${q.town} on ${dateName(q.asOf)}. The middle asking price of the ${s.sample} in my sample was ${dollars(s.median)}.`, "small"));
+    if (q.isCounty) return;
+    const line = document.createElement("p"); line.className = "small";
+    line.textContent = q.forSale
+      ? `${nf(q.forSale)} homes were for sale in ${q.town} on ${dateName(q.asOf)}. The ones nearest you are below.`
+      : "Homes for sale nearest you are below.";
+    box.append(line);
+  }
+
+  // ── Homes for sale near you ─────────────────────────────────────────────
+  // Always on screen during a trip, except while a question is waiting for an
+  // answer (the prices would give it away). The page has the whole snapshot
+  // and picks the homes nearest the car itself: the position never leaves the
+  // phone for this.
+  const NEAR_M = 10000, NEAR_MIN = 24, NEAR_MAX = 90, FAR_M = 40000;
+  async function snapshotHomes() {
+    const d = await loadHomes("listings.json");
+    if (!d) return null;
+    d.objs ??= d.homes.map((r) => ({ lat: r[0], lng: r[1], p: r[2], bd: r[3], ba: r[4], sf: r[5], t: r[6], a: r[7], z: r[8], c: r[9], u: d.urlPrefix + r[10] }));
+    return d;
+  }
+
+  function updateNearby(force = false) {
+    if (!trip?.homes || !has("nearbyCard") || !trip.pos) return;
+    $("nearbyCard").hidden = !!trip.awaitingAnswer;
+    if (trip.awaitingAnswer) return;
+    // Refresh every 2 km, but not while someone is reading the full list.
+    if (!force && trip.nearbyAt && (dist(trip.nearbyAt, trip.pos) < 2000 || trip.nearbyOpen)) return;
+    trip.nearbyAt = trip.pos;
+    renderNearby(trip, trip.pos);
+  }
+
+  function homeCard(home, m) {
+    const a = document.createElement("a"); a.className = "home"; a.href = home.u; a.target = "_blank"; a.rel = "noreferrer";
+    const top = document.createElement("div"); top.className = "top";
+    const price = document.createElement("strong"); price.textContent = dollars(home.p);
+    const away = document.createElement("span"); away.className = "away"; away.textContent = `${miles(m)} away`;
+    top.append(price, away);
+    const facts = document.createElement("p"); facts.className = "small";
+    facts.textContent = [HOME_TYPE[home.t] || "Home", home.bd != null && `${home.bd} bd`, home.ba != null && `${home.ba} ba`, home.sf && `${nf(home.sf)} sq ft`].filter(Boolean).join(" · ");
+    const addr = document.createElement("span"); addr.className = "addr"; addr.textContent = `${home.a}, ${home.c}`;
+    a.append(top, facts, addr);
+    return a;
+  }
+
+  async function renderNearby(t, pos) {
+    const d = await snapshotHomes();
+    if (trip !== t) return;
+    if (!d) { $("nearby-title").textContent = "Couldn’t load homes for sale. Trying again soon."; t.nearbyAt = null; return; }
+    const all = d.objs.map((h) => ({ h, m: dist(pos, [h.lng, h.lat]) })).sort((x, y) => x.m - y.m);
+    let near = all.filter((x) => x.m <= NEAR_M);
+    if (near.length < NEAR_MIN) near = all.slice(0, NEAR_MIN);
+    near = near.slice(0, NEAR_MAX);
+    const far = near[0].m > FAR_M;
+    const radius = near.at(-1).m;
+    const towns = [...new Set(near.slice(0, 12).map((x) => x.h.c))].slice(0, 3);
+    $("nearby-title").textContent = far ? `Closest: around ${towns[0]}` : `Around ${t.town && towns.includes(t.town) ? t.town : towns[0]}`;
+    $("nearbyNote").textContent = far
+      ? `My snapshot has no homes near here. These are the closest, ${miles(near[0].m)} away and more.`
+      : `${near.length} homes for sale within ${miles(radius)}, in ${towns.join(", ")}. Updates as you drive.`;
+    const byPrice = near.slice().sort((x, y) => x.h.p - y.h.p);
+    const box = $("nearbyTiers"); box.textContent = "";
     ["Low end", "Middle", "High end"].forEach((label, k) => {
-      const tier = s.tiers[k];
+      const tier = byPrice.slice(Math.floor(byPrice.length * k / 3), Math.floor(byPrice.length * (k + 1) / 3));
+      if (!tier.length) return;
       const sec = document.createElement("div"); sec.className = `tier t${k}`;
       const h = document.createElement("h3"); h.textContent = label;
-      const range = document.createElement("span"); range.textContent = `${money(tier.from)} – ${money(tier.to)}`;
+      const range = document.createElement("span"); range.textContent = `${money(tier[0].h.p)} – ${money(tier.at(-1).h.p)}`;
       h.append(range); sec.append(h);
-      for (const home of tier.homes) {
-        const a = document.createElement("a"); a.className = "home"; a.href = home.u; a.target = "_blank"; a.rel = "noreferrer";
-        const price = document.createElement("strong"); price.textContent = dollars(home.p);
-        const facts = [HOME_TYPE[home.t] || "Home", home.bd != null && `${home.bd} bd`, home.ba != null && `${home.ba} ba`, home.sf && `${nf(home.sf)} sq ft`].filter(Boolean).join(" · ");
-        const addr = document.createElement("span"); addr.className = "addr"; addr.textContent = `${home.a}, ${q.town} ${home.z || ""}`.trim();
-        a.append(price, para(facts, "small"), addr);
-        sec.append(a);
-      }
+      // The two nearest homes in this price range.
+      for (const x of tier.slice().sort((p, q) => p.m - q.m).slice(0, 2)) sec.append(homeCard(x.h, x.m));
       box.append(sec);
     });
-    box.append(para(`Listed on Zillow on ${dateName(q.asOf)}. Some may have sold since.`, "muted small"));
+    const list = $("nearbyAll"); list.textContent = "";
+    for (const x of byPrice) list.append(homeCard(x.h, x.m));
+    list.hidden = !t.nearbyOpen;
+    $("nearbyMore").hidden = false;
+    $("nearbyMore").textContent = t.nearbyOpen ? "Hide the full list" : `Show all ${near.length}, cheapest first`;
+    $("nearbySnap").textContent = `Listed on Zillow on ${dateName(d.asOf)}. Some may have sold since.`;
+    if (has("snapDate")) $("snapDate").textContent = dateName(d.asOf);
+  }
+
+  function toggleNearbyList() {
+    if (!trip) return;
+    trip.nearbyOpen = !trip.nearbyOpen;
+    $("nearbyAll").hidden = !trip.nearbyOpen;
+    $("nearbyMore").textContent = trip.nearbyOpen ? "Hide the full list" : `Show all ${$("nearbyAll").children.length}, cheapest first`;
+    if (!trip.nearbyOpen) updateNearby(true); // catch up with where the car is now
   }
 
 
@@ -1739,6 +1807,7 @@
     });
     renderHistory();
   }
+  if (GAME === "homes") $("nearbyMore").addEventListener("click", toggleNearbyList);
   if (GAME === "photo") {
     $("guess").addEventListener("input", () => { $("guessOut").textContent = `${$("guess").value} min`; });
     $("lock").addEventListener("click", lockGuess);
