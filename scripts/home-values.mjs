@@ -4,7 +4,7 @@
 // typical home value of whatever town the car is in without asking anyone.
 //
 //   node scripts/home-values.mjs            # downloads the latest CSVs
-//   node scripts/home-values.mjs city.csv county.csv
+//   node scripts/home-values.mjs city.csv county.csv metro.csv
 //
 // ZHVI is Zillow's "typical home value": all homes (single-family and condo),
 // middle tier (35th–65th percentile), smoothed and seasonally adjusted. Zillow
@@ -57,6 +57,23 @@ function latest(head, row) {
 }
 
 const [city, county] = await Promise.all([load(process.argv[2], URLS[0]), load(process.argv[3], URLS[1])]);
+
+// The whole country's figure, for "that's twice the US typical home". It is
+// the first row of the metro file, so only the start of that file is needed
+// (optional third argument: a saved copy of it).
+async function usValue() {
+  let text;
+  if (process.argv[4]) text = readFileSync(process.argv[4], 'utf8');
+  else {
+    const res = await fetch(`${BASE}/Metro_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv`, { headers: { Range: 'bytes=0-16000' } });
+    if (!res.ok) throw new Error(`metro file answered ${res.status}`);
+    text = await res.text();
+  }
+  const { head, body } = rows(text.split(/\r?\n/).slice(0, 2).join('\n'));
+  if (body[0]?.[head.indexOf('RegionName')] !== 'United States') throw new Error('metro file: first row is not the United States');
+  return latest(head, body[0]).value;
+}
+const us = await usValue();
 const states = {};
 let month = '';
 const add = (kind, text) => {
@@ -79,7 +96,7 @@ mkdirSync(out, { recursive: true });
 let n = 0;
 for (const [st, data] of Object.entries(states)) {
   if (!/^[A-Z]{2}$/.test(st)) continue;
-  writeFileSync(join(out, `${st}.json`), JSON.stringify({ month, ...data }) + '\n');
+  writeFileSync(join(out, `${st}.json`), JSON.stringify({ month, us, ...data }) + '\n');
   n += Object.keys(data.towns).length;
 }
-console.log(`Wrote ${Object.keys(states).length} states, ${n} towns, ZHVI for ${month}.`);
+console.log(`Wrote ${Object.keys(states).length} states, ${n} towns, ZHVI for ${month}. US typical: ${us}.`);

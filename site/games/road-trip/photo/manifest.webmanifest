@@ -3,7 +3,7 @@
   "id": "/games/road-trip/photo/",
   "name": "Photo Guess",
   "short_name": "Photo Guess",
-  "description": "Road trip game: a photo of a spot on the road ahead. Guess how many minutes until you drive past it.",
+  "description": "Road trip game: a photo of something within six miles of the car. Guess which way it is.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

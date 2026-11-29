@@ -42,15 +42,20 @@ are working in — those hold each project's non-negotiables.
   from the hub, but its folder, namespace, rules, Caddy route, CI/deploy
   entries and tests all stay so its invite links keep working.
 - **Road trip games.** The hub has two tabs: Mobile games (default) and Road
-  trip games (`/games/#road-trip`). The road trip games are `site/games/road-trip/{trivia,photo,homes,categories}/`,
+  trip games (`/games/#road-trip`). The road trip games are `site/games/road-trip/{trivia,photo,categories}/`,
   each a page of markup sharing `site/games/road-trip/app.js` and `app.css`;
-  `site/games/road-trip/index.html` only redirects old links.
+  `site/games/road-trip/index.html` and `homes/index.html` only redirect old
+  links (Town Trivia took over Home Price Guess; its data is still in
+  `homes/data/`). The games never ask for a destination or a passenger
+  tick-box: they work only from what is within a few miles of the car.
+  Town Trivia's hand-written questions are in `trivia/pack.json`; run
+  `node scripts/check-trivia-pack.mjs` after editing it.
 - **No user may ever see another user's location.** That is the rule (the
   owner's words: "I don't mind it sent to mouro.ai, I just don't want a
   different user to see a different person's location"). Today the road trip
   pages send position only from the browser to OpenStreetMap and Wikimedia
   and store no places in localStorage, and their privacy notes say so
-  (Home Price Guess also loads its state's home-value file from mouro.ai, so
+  (Town Trivia also loads its state's home-value file from mouro.ai, so
   mouro.ai learns the state, never the position); if
   that changes (e.g. a mouro.ai lookup service), update the notes, never log
   or store positions where anyone else could read them, and keep them out of
@@ -84,7 +89,7 @@ rewrites room codes (`/join|lobby|game/XXXXX`) to `:code`.
 - Don't paste the Umami `script.js` tag or the website ID into a page; only
   `analytics.js` knows them.
 - Instant-redirect pages are skipped on purpose (`site/projects/<id>/` share
-  addresses, `site/games/road-trip/index.html`). Add any new one to `SKIP` in
+  addresses, `site/games/road-trip/index.html` and `homes/index.html`). Add any new one to `SKIP` in
   `scripts/check-analytics.mjs`, with the reason.
 - A game whose URLs carry something private other than a room code must
   extend the clean-up in `analytics.js` first.

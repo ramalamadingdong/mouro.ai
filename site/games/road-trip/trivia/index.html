@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Town Trivia — mouro.ai</title>
-<meta name="description" content="Road trip trivia: each time you cross into a new town or county, a question about it, then a fun fact.">
+<meta name="description" content="A road trip game: a funny question about every town you drive through, then guess what homes cost there.">
 <meta property="og:title" content="Town Trivia — mouro.ai">
-<meta property="og:description" content="Road trip trivia: each time you cross into a new town or county, a question about it, then a fun fact.">
+<meta property="og:description" content="A road trip game: a funny question about every town you drive through, then guess what homes cost there.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mouro.ai/games/road-trip/trivia/">
 <meta property="og:image" content="https://mouro.ai/static/share/town-trivia.png">
@@ -41,11 +41,15 @@
   <section id="setup" class="card" aria-labelledby="setup-title">
     <h2 id="setup-title">A question for every town</h2>
     <div class="road" aria-hidden="true"></div>
-    <p class="muted small">Each time you cross into a new town or county, you get a question about it, then a fact from Wikipedia. On quiet stretches it asks about towns nearby. Just start it: no destination needed.</p>
-    <label class="check"><input type="checkbox" id="passenger"> <span>I’m a passenger. The driver keeps their eyes on the road and doesn’t play.</span></label>
+    <p class="muted small">Each time you cross into a new town you get a question about it, then a guess at what homes cost there. Homes for sale near the car stay on screen. On quiet stretches it asks about towns within 25 miles. Just start it: it never asks where you’re going.</p>
+    <p class="muted small">The driver keeps their eyes on the road and doesn’t play.</p>
     <div class="row">
-      <button class="btn grow" id="start" type="button" disabled>Start</button>
+      <button class="btn grow" id="start" type="button">Start</button>
     </div>
+    <select id="demoRoute" aria-label="Demo route">
+      <option value="Boulder, Colorado|Colorado Springs, Colorado">Boulder to Colorado Springs</option>
+      <option value="Phoenix, Arizona|Boulder, Colorado">Phoenix to Boulder</option>
+    </select>
     <div class="row">
       <button class="btn alt grow" id="demo" type="button">Demo drive</button>
       <select id="speed" aria-label="Demo speed" style="width:auto">
@@ -55,7 +59,7 @@
       </select>
     </div>
     <p class="msg" id="setupMsg" role="status" aria-live="polite"></p>
-    <p class="muted small">Demo drive goes from Boulder to Colorado Springs at high speed, with no GPS, so you can try it at home.</p>
+    <p class="muted small">Demo drive follows the chosen route at high speed, with no GPS, so you can try it at home. 68 towns on the Front Range and along the Phoenix to Boulder drive have hand-written questions; everywhere else they are built from Wikidata and Wikipedia.</p>
   </section>
   <section id="pastCard" class="card" hidden aria-labelledby="past-title">
     <h2 id="past-title" class="label">Past games</h2>
@@ -91,14 +95,27 @@
       <p class="reveal" id="triviaResult"></p>
       <p class="fact" id="triviaFact" style="margin-top:10px"></p>
       <p class="fact" id="triviaLately" style="margin-top:8px" hidden></p>
-      <p class="small" style="margin-top:8px"><a id="triviaLink" target="_blank" rel="noreferrer">Read more on Wikipedia</a></p>
+      <div class="listings" id="listings"></div>
+      <div class="row" style="margin-top:10px; align-items:center">
+        <p class="small grow"><a id="triviaLink" target="_blank" rel="noreferrer">Read more on Wikipedia</a></p>
+        <button class="btn small" id="triviaNext" type="button" hidden>Next question</button>
+      </div>
     </div>
     <p class="muted small" id="triviaWait"></p>
   </section>
+  <section id="nearbyCard" class="card" hidden aria-labelledby="nearby-title">
+    <p class="label">Homes for sale near you</p>
+    <h2 id="nearby-title"></h2>
+    <p class="muted small" id="nearbyNote"></p>
+    <div class="listings" id="nearbyTiers"></div>
+    <button class="btn alt" id="nearbyMore" type="button" hidden></button>
+    <div class="listings" id="nearbyAll" hidden></div>
+    <p class="muted small" id="nearbySnap"></p>
+  </section>
 
   <footer>
-    <span>Your location goes to OpenStreetMap to find the town you’re in, and, rounded to about a kilometre, to Wikidata to find towns nearby. Questions come from Wikidata and Wikipedia. It is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
-    <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · facts from Wikidata and Wikipedia</span>
+    <span>Your location goes to OpenStreetMap to find the town you’re in, and, rounded to about a kilometre, to Wikidata to find towns nearby. To look up prices, the page then loads a file of home values for your state from mouro.ai, which tells mouro.ai the state but not where you are in it. The hand-written questions and the homes for sale are lists the page loads whole, and it picks what is near you on the phone itself. Your position is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
+    <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · facts from Wikidata and Wikipedia · home values: <a href="https://www.zillow.com/research/data/" target="_blank" rel="noreferrer">Zillow Home Value Index</a> (<span id="zhviMonth">monthly</span>) · homes for sale from <a href="https://www.zillow.com/" target="_blank" rel="noreferrer">Zillow</a>, as listed on <span id="snapDate">the snapshot date</span>, so some may have sold</span>
   </footer>
 </main>
 <script src="/games/road-trip/app.js"></script>

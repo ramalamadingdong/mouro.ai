@@ -3,7 +3,7 @@
   "id": "/games/road-trip/trivia/",
   "name": "Town Trivia",
   "short_name": "Town Trivia",
-  "description": "Road trip trivia: each time you cross into a new town or county, a question about it, then a fun fact.",
+  "description": "Road trip game: a funny question about every town you drive through, then guess what homes cost there.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
