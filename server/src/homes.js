@@ -1,0 +1,189 @@
+// Homes for sale near the car, for Town Trivia (site/games/road-trip/).
+//
+//   GET /rt/homes?cell=39.5,-105.5&spend=1      (header X-Road-Trip: 1)
+//
+// The page sends the half-degree square the car is in (about 35 miles
+// across), never its position. This asks RentCast for the homes for sale in
+// that square, keeps the answer for 90 days, and sends it back together with
+// any neighbouring squares it already has.
+//
+// MONEY: RentCast's free plan is 50 requests a month, and it bills every
+// request over that automatically. So the budget is enforced here, and it
+// fails closed:
+//   - at most MAX_CALLS requests in any ROLLING 31 days. A billing month is
+//     never longer than 31 days, so no billing month can hold more, whenever
+//     RentCast's month happens to start;
+//   - a call is written to the ledger BEFORE it is sent, and counts whether or
+//     not it succeeds;
+//   - one call at a time; a square that failed isn't tried again for 6 hours;
+//   - `spend=0` (the demo drive) never calls RentCast;
+//   - an unreadable ledger, or a missing one beside existing answers, counts
+//     as a full budget.
+// Raise MAX_CALLS only together with the RentCast plan.
+//
+// PRIVACY: a square is not a position, and nothing here records who asked.
+// The log line says how many calls are used, not where. See CLAUDE.md, "No
+// user may ever see another user's location".
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { Resolver, lookup as systemLookup } from 'node:dns';
+import https from 'node:https';
+import { join } from 'node:path';
+
+export const MAX_CALLS = 45;
+export const WINDOW_MS = 31 * 864e5;
+export const FRESH_MS = 90 * 864e5;
+const RETRY_MS = 6 * 36e5;
+const CELL = 0.5;
+const TYPES = { 'Single Family': 'singleFamily', Condo: 'condo', Townhouse: 'townhome', Manufactured: 'manufactured', 'Multi-Family': 'multiFamily', Apartment: 'apartment' };
+
+/** "39.5,-105.5" → [39.5, -105.5], or null unless it is a US half-degree square. */
+export function parseCell(text) {
+  const m = /^(-?\d{1,3}\.[05]),(-?\d{1,3}\.[05])$/.exec(text ?? '');
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return lat >= 18 && lat < 72 && lng >= -170 && lng < -65 ? [lat, lng] : null;
+}
+const cellName = ([lat, lng]) => `${lat.toFixed(1)},${lng.toFixed(1)}`;
+
+// The VPS's own resolver has failed on rentcast.io while public ones worked,
+// so fall back to those.
+const publicDns = new Resolver();
+publicDns.setServers(['1.1.1.1', '8.8.8.8']);
+function lookup(host, options, cb) {
+  systemLookup(host, options, (err, address, family) => {
+    if (!err) return cb(null, address, family);
+    publicDns.resolve4(host, (err2, list) => {
+      if (err2 || !list?.length) return cb(err);
+      return options?.all ? cb(null, list.map((a) => ({ address: a, family: 4 }))) : cb(null, list[0], 4);
+    });
+  });
+}
+
+/** One GET to RentCast. Resolves with the parsed JSON, rejects on anything else. */
+function rentcast(url, key) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'X-Api-Key': key, Accept: 'application/json' }, lookup, timeout: 25000 }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        if (res.statusCode !== 200) return reject(new Error(`RentCast answered ${res.statusCode}`));
+        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch (e) { reject(e); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('RentCast timed out')));
+    req.on('error', reject);
+  });
+}
+
+/**
+ * @param {{dataDir: string, log?: (...a: any[]) => void, now?: () => number, call?: (url: string, key: string) => Promise<any>}} opts
+ */
+export function createHomes({ dataDir, log = () => {}, now = Date.now, call = rentcast }) {
+  const dir = join(dataDir, 'homes'), cellsDir = join(dir, 'cells');
+  mkdirSync(cellsDir, { recursive: true });
+  const ledgerFile = join(dir, 'ledger.json'), keyFile = join(dataDir, 'rentcast-key');
+  const save = (file, value) => { writeFileSync(`${file}.tmp`, JSON.stringify(value)); renameSync(`${file}.tmp`, file); };
+
+  // The ledger: when each RentCast call was made. `closed` means it can't be trusted.
+  let ledger = [], closed = false;
+  try {
+    if (existsSync(ledgerFile)) {
+      ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'));
+      if (!Array.isArray(ledger) || ledger.some((t) => typeof t !== 'number')) throw new Error('not a list of times');
+    } else {
+      // No ledger but answers on disk: the ledger was lost. Assume the budget
+      // was spent when the newest answer was fetched.
+      const newest = Math.max(0, ...readdirSync(cellsDir).map((f) => statSync(join(cellsDir, f)).mtimeMs));
+      if (newest) { ledger = Array(MAX_CALLS).fill(Math.round(newest)); save(ledgerFile, ledger); }
+    }
+  } catch (err) {
+    closed = true;
+    log('homes: ledger unreadable, no RentCast calls until it is fixed:', err.message);
+  }
+  const used = () => ledger.filter((t) => now() - t < WINDOW_MS).length;
+
+  const failedAt = new Map(); // cell → when its last call failed
+  let busy = Promise.resolve();
+
+  const file = (cell) => join(cellsDir, `${cellName(cell).replace(',', '_')}.json`);
+  function cached(cell) {
+    try { return JSON.parse(readFileSync(file(cell), 'utf8')); } catch { return null; }
+  }
+
+  /** The one place a RentCast call is made. Returns the stored answer or null. */
+  async function fetchCell(cell) {
+    const name = cellName(cell);
+    let key = '';
+    try { key = readFileSync(keyFile, 'utf8').trim(); } catch { /* no key: cache only */ }
+    if (!key || closed) return null;
+    if (now() - (failedAt.get(name) ?? -Infinity) < RETRY_MS) return null;
+    if (used() >= MAX_CALLS) return null;
+    // Count it first, on disk, so nothing that goes wrong afterwards can lose it.
+    ledger = [...ledger.filter((t) => now() - t < WINDOW_MS), now()];
+    try { save(ledgerFile, ledger); } catch (err) { closed = true; log('homes: could not write the ledger, stopping calls:', err.message); return null; }
+    const lat = cell[0] + CELL / 2, lng = cell[1] + CELL / 2;
+    // Far enough to reach the corners of the square, in miles.
+    const radius = Math.ceil(Math.hypot(CELL / 2 * 69.2, CELL / 2 * 69.2 * Math.cos(lat * Math.PI / 180))) + 1;
+    const url = `https://api.rentcast.io/v1/listings/sale?${new URLSearchParams({ latitude: lat.toFixed(4), longitude: lng.toFixed(4), radius: String(radius), status: 'Active', limit: '500' })}`;
+    try {
+      const list = await call(url, key);
+      if (!Array.isArray(list)) throw new Error('unexpected answer');
+      const homes = list
+        .filter((h) => TYPES[h.propertyType] && h.price > 0 && Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && h.addressLine1)
+        .map((h) => [+h.latitude.toFixed(5), +h.longitude.toFixed(5), Math.round(h.price), h.bedrooms ?? null, h.bathrooms ?? null, h.squareFootage ?? null,
+          TYPES[h.propertyType], String(h.addressLine1), String(h.zipCode ?? ''), String(h.city ?? ''), String(h.state ?? '')]);
+      const answer = { cell: name, asOf: new Date(now()).toISOString().slice(0, 10), at: now(), homes };
+      save(file(cell), answer);
+      log(`homes: 1 RentCast call, ${homes.length} homes kept, ${used()} of ${MAX_CALLS} used in the last 31 days`);
+      return answer;
+    } catch (err) {
+      failedAt.set(name, now());
+      log(`homes: RentCast call failed (${err.message}), ${used()} of ${MAX_CALLS} used in the last 31 days`);
+      return null;
+    }
+  }
+
+  /** The square asked for (fetched if allowed and needed) and its neighbours already on disk. */
+  async function lookupCell(cell, spend) {
+    let mine = cached(cell);
+    if (spend && (!mine || now() - mine.at > FRESH_MS)) {
+      // One call at a time, and look again once it's our turn: the answer may have arrived.
+      const turn = busy.then(async () => {
+        const again = cached(cell);
+        if (again && now() - again.at <= FRESH_MS) return again;
+        return (await fetchCell(cell)) ?? again;
+      });
+      busy = turn.catch(() => {});
+      mine = await turn;
+    }
+    const cells = mine ? [mine] : [];
+    for (const dLat of [-CELL, 0, CELL]) for (const dLng of [-CELL, 0, CELL]) {
+      if (!dLat && !dLng) continue;
+      const near = cached([cell[0] + dLat, cell[1] + dLng]);
+      if (near) cells.push(near);
+    }
+    return { cols: ['lat', 'lng', 'price', 'beds', 'baths', 'sqft', 'type', 'address', 'zip', 'city', 'state'], cells: cells.map(({ cell: c, asOf, homes }) => ({ cell: c, asOf, homes })) };
+  }
+
+  return {
+    used,
+    lookupCell,
+    /** Answers /rt/homes. */
+    async handle(req, res) {
+      const url = new URL(req.url, 'http://x');
+      const cell = parseCell(url.searchParams.get('cell'));
+      // The header keeps stray crawlers from spending the budget.
+      if (req.method !== 'GET' || !cell || req.headers['x-road-trip'] !== '1') {
+        res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request');
+        return;
+      }
+      try {
+        const body = JSON.stringify(await lookupCell(cell, url.searchParams.get('spend') === '1'));
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(body);
+      } catch {
+        res.writeHead(500, { 'content-type': 'text/plain' }).end('error');
+      }
+    },
+  };
+}

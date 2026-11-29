@@ -72,12 +72,17 @@ export function createAuth(secret) {
 /**
  * @param {{store: import('./db.js').Store, games: {name:string, rules:import('./rules.js').Rules, reap?:string[]}[], secret:string, log?:(...a:any[])=>void, netKeyOf?:(req:any)=>string|null}} opts
  */
-export function createRealtimeServer({ store, games, secret, log = () => {}, netKeyOf = networkKey }) {
+export function createRealtimeServer({ store, games, secret, log = () => {}, netKeyOf = networkKey, homes = null }) {
   const dbs = new Map(games.map((g) => [g.name, Object.assign(new GameDb(g.name, g.rules, store), { reap: g.reap ?? [] })]));
   const auth = createAuth(secret);
   const http = createServer((req, res) => {
     if (req.url === '/rt/health' || req.url === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+      return;
+    }
+    // Homes for sale near the car, for the road trip games (see homes.js).
+    if (homes && /^\/rt\/homes(\?|$)/.test(req.url ?? '')) {
+      homes.handle(req, res);
       return;
     }
     res.writeHead(404).end();
