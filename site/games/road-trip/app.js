@@ -188,6 +188,7 @@
         lastPoll: 0, lastPollPos: null, polling: false, timers: [], watch: null, done: false,
         answered: 0, correct: 0, photos: 0,
       };
+      trip.people = trip.trivia ? startPeople(demo) : null;
       msg.textContent = "";
       showTrip();
       if (demo) {
@@ -223,6 +224,8 @@
     if (trip.trivia) { $("triviaCard").hidden = false; setTriviaIdle("The first question arrives as soon as we know which town we’re in."); }
     if (trip.homes) { $("nearbyCard").hidden = false; $("nearby-title").textContent = "Finding homes for sale near you…"; $("nearbyTiers").textContent = ""; $("nearbyAll").textContent = ""; $("nearbyMore").hidden = true; $("nearbyNote").textContent = ""; }
     if (trip.photo) { $("photoCard").hidden = false; resetPhotoCard("Looking for a photo of something near the car…"); }
+    if (has("scoreLabel")) $("scoreLabel").textContent = "Score";
+    renderPeople();
     window.scrollTo({ top: 0 });
   }
 
@@ -265,7 +268,7 @@
   }
 
   function summary() {
-    return trip.trivia
+    return trip.people ? `${standings(trip.people)}.` : trip.trivia
       ? `${trip.correct} of ${trip.answered} right, ${trip.score} points.`
       : `${trip.correct} of ${trip.photos} photo${trip.photos === 1 ? "" : "s"} right, ${trip.score} points.`;
   }
@@ -295,6 +298,8 @@
   function endTrip() {
     if (!trip) return;
     if (!trip.done) { saveHistory(); stopTimers(); }
+    // End is what finishes a drive: its saved scores go with it.
+    if (trip.people && !trip.demo) store.set(DRIVE, null);
     trip = null;
     $("trip").hidden = true;
     if (has("triviaCard")) $("triviaCard").hidden = true;
@@ -303,16 +308,19 @@
     $("setup").hidden = false;
     updateStartButton();
     renderHistory();
+    renderDrive();
   }
 
-  // Past games keep only a date and a score: no places, so nobody else using
+  // Past games keep only a date and a score (and, when people's names were
+  // typed, their names and points): no places, so nobody else using
   // this phone can see where it has been.
   const HISTORY = `roadtrip.history.${GAME}`;
   function saveHistory() {
-    if (!trip || trip.saved || (trip.answered === 0 && trip.photos === 0)) return;
+    // A drive carried on after a reload counts even if nothing was answered since.
+    if (!trip || trip.saved || (trip.answered === 0 && trip.photos === 0 && !trip.people?.some((p) => p.asked))) return;
     trip.saved = true;
     const list = store.get(HISTORY) || [];
-    list.unshift({ demo: trip.demo, score: trip.score, date: new Date().toISOString().slice(0, 10) });
+    list.unshift({ demo: trip.demo, score: trip.score, date: new Date().toISOString().slice(0, 10), ...(trip.people ? { who: standings(trip.people) } : {}) });
     store.set(HISTORY, list.slice(0, 8));
   }
   function renderHistory() {
@@ -323,7 +331,7 @@
     for (const h of list) {
       const row = document.createElement("div");
       const name = document.createElement("span"); name.textContent = `${h.date}${h.demo ? " · demo drive" : ""}`;
-      const pts = document.createElement("strong"); pts.textContent = `${h.score} pts`;
+      const pts = document.createElement("strong"); pts.textContent = h.who || `${h.score} pts`;
       row.append(name, pts); box.append(row);
     }
   }
@@ -1143,6 +1151,99 @@
     }).catch(() => {});
   }
 
+  // ── Everyone in the car ─────────────────────────────────────────────────
+  // Optional: with two or more names typed on the start card, Town Trivia
+  // keeps a score for each person over the whole drive. It is played on one
+  // phone: whoever holds it taps each name under the answer that person
+  // picked, then Reveal. The names and points are saved on the phone until
+  // End is tapped, so a reload or a locked phone doesn't lose the drive.
+  // Names and points only: never a place.
+  const DRIVE = "roadtrip.drive", NAMES = "roadtrip.names";
+  const parseNames = (text) => [...new Set((text || "").split(/[,\n]/).map((x) => x.trim().slice(0, 16)).filter(Boolean))].slice(0, 8);
+  const standings = (people) => people.slice().sort((a, b) => b.pts - a.pts).map((p) => `${p.name} ${p.pts}`).join(" · ");
+  function startPeople(demo) {
+    const names = has("people") ? parseNames($("people").value) : [];
+    store.set(NAMES, names);
+    if (names.length < 2) return null;
+    // The same people as the drive in progress: carry on with their scores.
+    // A demo drive neither reads nor touches a real drive.
+    const saved = demo ? null : store.get(DRIVE);
+    const same = saved?.people?.length === names.length && saved.people.every((p, i) => p.name === names[i]);
+    return names.map((name, i) => ({ name, pts: same ? +saved.people[i].pts || 0 : 0, right: same ? +saved.people[i].right || 0 : 0, asked: same ? +saved.people[i].asked || 0 : 0 }));
+  }
+  function savePeople() {
+    if (trip?.people && !trip.demo) store.set(DRIVE, { date: new Date().toISOString().slice(0, 10), people: trip.people });
+  }
+  function renderPeople() {
+    if (!has("peopleCard")) return;
+    $("peopleCard").hidden = !trip?.people;
+    if (!trip?.people) return;
+    const box = $("peopleList"); box.textContent = "";
+    for (const p of trip.people.slice().sort((a, b) => b.pts - a.pts)) {
+      const row = document.createElement("div");
+      const name = document.createElement("span"); name.textContent = `${p.name} · ${p.right} of ${p.asked} right`;
+      const pts = document.createElement("strong"); pts.textContent = `${p.pts} pts`;
+      row.append(name, pts); box.append(row);
+    }
+    // The dash shows whoever is ahead.
+    trip.score = Math.max(...trip.people.map((p) => p.pts));
+    $("score").textContent = trip.score;
+    if (has("scoreLabel")) $("scoreLabel").textContent = "Top score";
+  }
+  // The start card: the names typed last time, and a drive that is still going.
+  function renderDrive() {
+    if (!has("people")) return;
+    const saved = store.get(DRIVE);
+    if (!$("people").value) $("people").value = (saved?.people?.map((p) => p.name) || store.get(NAMES) || []).join(", ");
+    $("driveNote").hidden = !saved?.people;
+    if (saved?.people) $("driveText").textContent = `Drive in progress: ${standings(saved.people)}. Start carries on with these scores, for the same names.`;
+  }
+  // One row per answer: the answer, then a button for each person.
+  function renderVotes(q) {
+    const box = $("triviaOpts"); box.textContent = "";
+    q.options.forEach((text, i) => {
+      const row = document.createElement("div"); row.className = "vote";
+      const opt = document.createElement("p"); opt.className = "opt"; opt.textContent = text;
+      const chips = document.createElement("div"); chips.className = "chips";
+      trip.people.forEach((p, k) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = p.name;
+        b.setAttribute("aria-pressed", String(q.votes[k] === i));
+        b.setAttribute("aria-label", `${p.name} says ${text}`);
+        if (q.votes[k] === i) b.classList.add("on");
+        b.addEventListener("click", () => {
+          if (q.done) return;
+          if (q.votes[k] === i) delete q.votes[k]; else q.votes[k] = i;
+          renderVotes(q);
+        });
+        chips.append(b);
+      });
+      row.append(opt, chips); box.append(row);
+    });
+    const n = Object.keys(q.votes).length, all = trip.people.length;
+    $("triviaReveal").hidden = false; $("triviaReveal").disabled = !n;
+    $("triviaReveal").textContent = n === all ? "Reveal the answer" : n ? `Reveal (${n} of ${all} have answered)` : "Tap each name under their answer";
+  }
+  // Reveal: ten points to everyone who picked the right answer.
+  function scoreVotes(q) {
+    $("triviaReveal").hidden = true;
+    const got = [], missed = [];
+    trip.people.forEach((p, k) => {
+      if (!(k in q.votes)) return; // sat this one out
+      p.asked++;
+      if (q.votes[k] === q.answer) { p.right++; p.pts += 10; got.push(p.name); } else missed.push(p.name);
+    });
+    [...$("triviaOpts").children].forEach((row, j) => {
+      if (j === q.answer) row.querySelector(".opt").classList.add("right");
+      row.querySelectorAll("button").forEach((b) => { b.disabled = true; if (b.classList.contains("on")) b.classList.add(j === q.answer ? "ok" : "no"); });
+    });
+    savePeople(); renderPeople();
+    return {
+      right: got.length > 0,
+      line: !missed.length ? "Everyone got it. +10 points each." : !got.length ? `${react(false)} Nobody got it.` : `Right: ${got.join(", ")} (+10 each). Not this time: ${missed.join(", ")}.`,
+    };
+  }
+
   function showTrivia(q) {
     trip.awaitingAnswer = true; trip.currentQ = q;
     if (trip.homes) updateNearby();
@@ -1167,6 +1268,9 @@
     $("triviaWait").textContent = "";
     $("triviaAfter").hidden = true;
     const box = $("triviaOpts"); box.textContent = "";
+    $("triviaReveal").hidden = true;
+    // Two or more people: a vote each. Otherwise tap the answer.
+    if (trip.people) { q.votes = {}; renderVotes(q); return; }
     q.options.forEach((text, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = text;
@@ -1178,13 +1282,19 @@
   function answerTrivia(q, i) {
     if (!trip || q.done) return;
     q.done = true;
-    const buttons = [...$("triviaOpts").children];
-    buttons.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
-    const right = i === q.answer;
+    let right, line;
+    if (trip.people) ({ right, line } = scoreVotes(q));
+    else {
+      const buttons = [...$("triviaOpts").children];
+      buttons.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+      right = i === q.answer;
+      if (right) addScore(10);
+      line = [react(right), right ? "+10 points." : ""].filter(Boolean).join(" ");
+    }
     trip.answered++;
-    if (right) { trip.correct++; addScore(10); }
+    if (right) trip.correct++;
     const why = q.detail || `It’s ${q.options[q.answer]}.`;
-    $("triviaResult").textContent = [react(right), right ? "+10 points." : "", why].filter(Boolean).join(" ");
+    $("triviaResult").textContent = `${line} ${why}`;
     // The joke for this kind of question, then a fact from Wikipedia.
     const fact = [q.punch, q.fact ? `Did you know? ${q.fact}` : ""].filter(Boolean).join(" ");
     $("triviaFact").textContent = fact;
@@ -2023,6 +2133,9 @@
   if (GAME === "trivia") {
     $("nearbyMore").addEventListener("click", toggleNearbyList);
     $("triviaNext").addEventListener("click", () => { if (trip?.currentQ) advanceTrivia(trip, trip.currentQ); });
+    $("triviaReveal").addEventListener("click", () => { const q = trip?.currentQ; if (q && !q.done && trip.people) answerTrivia(q, -1); });
+    $("driveReset").addEventListener("click", () => { store.set(DRIVE, null); renderDrive(); });
+    renderDrive();
   }
   if (GAME === "photo") {
     $("skip").addEventListener("click", () => { if (trip?.round && !trip.round.answered) cancelRound("Finding another photo…"); });
