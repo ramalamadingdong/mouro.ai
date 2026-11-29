@@ -38,9 +38,12 @@ export function CheckerFlyOverlay({
 }: CheckerFlyOverlayProps) {
   const p = useRef(new Animated.Value(0)).current;
 
-  const from =
-    flight.from === BAR ? m.barXY(mine, 0) : m.checkerXY(flight.from, flight.fromK, flight.fromCount);
-  const to = flight.to === OFF ? m.trayXY(mine, 0) : m.checkerXY(flight.to, flight.toK, flight.toCount);
+  // BAR and OFF can be either end: an undo flies a checker back off the
+  // point it entered onto, or back out of the tray.
+  const end = (i: number, k: number, count: number) =>
+    i === BAR ? m.barXY(mine, 0) : i === OFF ? m.trayXY(mine, 0) : m.checkerXY(i, k, count);
+  const from = end(flight.from, flight.fromK, flight.fromCount);
+  const to = end(flight.to, flight.toK, flight.toCount);
 
   useEffect(() => {
     p.setValue(0);

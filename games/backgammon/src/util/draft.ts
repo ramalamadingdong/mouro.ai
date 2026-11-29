@@ -23,3 +23,45 @@ export function unpackSteps(packed: unknown): Step[] {
     return { from, to };
   });
 }
+
+/**
+ * The point the stager has picked a checker up from, in their own frame, or
+ * null. Published as `p` beside the steps; -1 (or anything malformed) is none.
+ */
+export function unpackSelected(p: unknown): number | null {
+  if (typeof p !== 'number' || !Number.isInteger(p) || p < 0 || p > 24) return null;
+  return p;
+}
+
+/** One checker movement the watcher sees as a draft changes. */
+export interface DraftTransition {
+  /** The step as staged (from → to in the stager's frame). */
+  step: Step;
+  /** True when this is an undo: the checker flies from `step.to` back to `step.from`. */
+  reverse: boolean;
+  /** The staged steps drawn while this checker is in the air. */
+  before: Step[];
+  /** The staged steps once it has landed. */
+  after: Step[];
+}
+
+/**
+ * How to get from one staged draft to the next, one checker at a time: undo
+ * back to the shared prefix (last step first), then play the new steps. A
+ * player who taps "Undo" is watched taking the checker back; one who undoes
+ * and tries something else is watched doing both.
+ */
+export function draftTransitions(from: Step[], to: Step[]): DraftTransition[] {
+  let k = 0;
+  while (k < from.length && k < to.length && from[k].from === to[k].from && from[k].to === to[k].to) {
+    k += 1;
+  }
+  const out: DraftTransition[] = [];
+  for (let i = from.length - 1; i >= k; i -= 1) {
+    out.push({ step: from[i], reverse: true, before: from.slice(0, i + 1), after: from.slice(0, i) });
+  }
+  for (let j = k; j < to.length; j += 1) {
+    out.push({ step: to[j], reverse: false, before: to.slice(0, j), after: to.slice(0, j + 1) });
+  }
+  return out;
+}

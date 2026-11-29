@@ -197,6 +197,11 @@ describe('backgammon rules', () => {
     await denied(set(ref(stranger.db, `bgRooms/${code}/draft/${stranger.uid}`), { v: 3, s: '' }));
     await denied(set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: 'x'.repeat(41) }));
     await denied(set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: '', extra: 1 }));
+    // the picked-up point rides along: -1 (nothing), a point, or the bar
+    await set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: '', p: 24 });
+    await set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: '23:20', p: -1 });
+    await denied(set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: '', p: 25 }));
+    await denied(set(ref(host.db, `bgRooms/${code}/draft/${host.uid}`), { v: 3, s: '', p: 'x' }));
   });
 });
 

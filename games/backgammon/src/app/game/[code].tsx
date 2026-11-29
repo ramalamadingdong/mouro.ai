@@ -6,7 +6,7 @@ import { BackgammonBoard } from '@/components/board/backgammon-board';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { voteRematch } from '@/net/rooms';
-import { unpackSteps } from '@/util/draft';
+import { unpackSelected, unpackSteps } from '@/util/draft';
 import { useGameStore } from '@/store/gameStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { accent, text } from '@/theme/colors';
@@ -65,7 +65,11 @@ export default function GameScreen() {
   const opponentOnline = presence[opponentUid]?.online === true;
   const theirDraft = drafts[opponentUid];
   const opponentDraft = theirDraft
-    ? { version: Number(theirDraft.v), steps: unpackSteps(theirDraft.s) }
+    ? {
+        version: Number(theirDraft.v),
+        steps: unpackSteps(theirDraft.s),
+        selected: unpackSelected(theirDraft.p),
+      }
     : null;
 
   return (
