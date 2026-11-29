@@ -1533,9 +1533,11 @@
     list.hidden = !t.nearbyOpen;
     $("nearbyMore").hidden = false;
     $("nearbyMore").textContent = t.nearbyOpen ? "Hide the full list" : `Show all ${near.length}, cheapest first`;
-    // Either list is meant to be no more than three months old.
-    const old = (Date.now() - Date.parse(asOf)) / 864e5 > 92;
-    $("nearbySnap").textContent = `${from === "RentCast" ? `For sale on ${dateName(asOf)}, from RentCast. Tap a home to look it up on Zillow.` : `Listed on Zillow on ${dateName(asOf)}.`} Some may have sold since.${old ? " This list is more than three months old." : ""}`;
+    // Either list is meant to be no more than three months old. The lookup
+    // only says which month it is from (see server/src/homes.js for why).
+    const looked = from === "RentCast";
+    const old = (Date.now() - Date.parse(looked ? `${asOf}-01` : asOf)) / 864e5 > (looked ? 123 : 92);
+    $("nearbySnap").textContent = `${looked ? `For sale in ${monthName(asOf)}, from RentCast. Tap a home to look it up on Zillow.` : `Listed on Zillow on ${dateName(asOf)}.`} Some may have sold since.${old ? " This list is more than three months old." : ""}`;
     if (d && has("snapDate")) $("snapDate").textContent = dateName(d.asOf);
   }
 
