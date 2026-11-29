@@ -57,8 +57,10 @@ are working in — those hold each project's non-negotiables.
   different user to see a different person's location"). Today the road trip
   pages send position only from the browser to OpenStreetMap and Wikimedia
   and store no places in localStorage, and their privacy notes say so
-  (Town Trivia also loads its state's home-value file from mouro.ai, so
-  mouro.ai learns the state, never the position); if
+  (Town Trivia also loads its state's home-value file from mouro.ai and asks
+  `/rt/homes` for the half-degree square the car is in, so mouro.ai learns
+  the state and a 35-mile square, never the position, and records neither
+  with anything about who asked); if
   that changes (e.g. a mouro.ai lookup service), update the notes, never log
   or store positions where anyone else could read them, and keep them out of
   every realtime room. The `road-trip` realtime namespace (rules in
@@ -66,6 +68,14 @@ are working in — those hold each project's non-negotiables.
   any other field.
 - **Every new page and game gets the analytics tag.** See "Analytics" below;
   `scripts/check-analytics.mjs` fails CI if a page is missing it.
+- **RentCast is rationed and costs money past the free plan.** Homes for
+  sale come from `server/src/homes.js`, the only code that may call RentCast.
+  It allows at most 45 calls in any rolling 31 days (the free plan is 50 a
+  month, then billed automatically), counts each call on disk before sending
+  it, and fails closed. Never call RentCast from anywhere else (scripts,
+  tests, the browser), never raise `MAX_CALLS` without the owner changing
+  plans, and keep `server/test/homes.test.js` passing. The key is the file
+  `rentcast-key` in the server's data directory, never in the repo.
 - Don't commit `.env` files, `server/data/`, or build output.
 
 ## Analytics (required on every new page and game)

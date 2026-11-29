@@ -8,8 +8,10 @@
 // into localStorage (past games keep a date and a score) or to mouro.ai.
 // Town Trivia loads its state's file of home values from mouro.ai
 // (homes/data/values/CO.json), which tells mouro.ai the state, never the
-// position, and keeps nothing about it; the homes for sale are a file it
-// loads whole, whatever the position. The
+// position, and keeps nothing about it. For homes for sale it sends mouro.ai
+// the half-degree square the car is in (about 35 miles across), never the
+// position; mouro.ai gets that square's homes from RentCast and records
+// nothing about who asked (server/src/homes.js). The
 // only thing that uses our realtime server is Categories (car screen +
 // remotes), whose room holds the word game alone: letter, category, timer,
 // names, scores. The rules in games/road-trip/ reject any other field. Never
@@ -180,7 +182,7 @@
         pos: from, snap: route ? snap(route, from) : null, heading: null, headFrom: null, headingAt: 0,
         // Town Trivia is the trivia and the home prices in one game.
         imperial: false, trivia: GAME === "trivia", homes: GAME === "trivia", photo: GAME === "photo", state: null,
-        jokesUsed: new Set(), kindsAt: {}, townQid: null, lastPriced: null, lastLine: "",
+        jokesUsed: new Set(), kindsAt: {}, townQid: null, lastPriced: null, lastLine: "", squares: new Map(),
         town: undefined, county: undefined, queue: [], showing: null, triviaTypes: [], seenPlaces: new Set(), places: 0,
         round: null, usedPhotos: new Set(), photoSearching: false, photoRetryAt: 0,
         lastPoll: 0, lastPollPos: null, polling: false, timers: [], watch: null, done: false,
@@ -1211,9 +1213,9 @@
   // ── Home price guess ────────────────────────────────────────────────────
   // The answer is Zillow's typical home value (ZHVI) for the town, or its
   // county when Zillow has no figure for the town; that covers the whole US.
-  // Homes for sale near the car come from a dated snapshot of Zillow listings
-  // (the Front Range and the Phoenix to Boulder drive, for now; see
-  // renderNearby). Both files are made by
+  // Homes for sale near the car come from mouro.ai's RentCast lookup (see
+  // liveHomes), with a dated snapshot of Zillow listings for the Front Range
+  // and the Phoenix to Boulder drive as the fallback. The two files are made by
   // scripts/home-values.mjs and scripts/home-listings.mjs.
   const HOMES_DATA = "/games/road-trip/homes/data";
   const homeFiles = {};
@@ -1317,6 +1319,31 @@
     return d;
   }
 
+  // Homes from mouro.ai's lookup (server/src/homes.js), which gets them from
+  // RentCast and keeps them for 90 days. The page sends the half-degree square
+  // the car is in, never the position, and asks for each square once a trip.
+  // The lookups are rationed (RentCast's free plan), so a demo drive only
+  // reads what the server already has (spend=0).
+  const squareOf = (pos) => `${(Math.floor(pos[1] * 2) / 2).toFixed(1)},${(Math.floor(pos[0] * 2) / 2).toFixed(1)}`;
+  async function liveHomes(t, pos) {
+    const square = squareOf(pos);
+    if (!t.squares.has(square)) {
+      t.squares.set(square, []);
+      try {
+        const res = await fetch(`/rt/homes?cell=${square}&spend=${t.demo ? 0 : 1}`, { headers: { "X-Road-Trip": "1" }, signal: AbortSignal.timeout?.(40000) });
+        const data = res.ok ? await res.json() : null;
+        // No listing page comes with these, so a tap looks the address up on Zillow.
+        for (const c of data?.cells || []) {
+          t.squares.set(c.cell, c.homes.map((r) => ({
+            lat: r[0], lng: r[1], p: r[2], bd: r[3], ba: r[4], sf: r[5], t: r[6], a: r[7], z: r[8], c: r[9], asOf: c.asOf,
+            u: `https://www.zillow.com/homes/${encodeURIComponent(`${r[7]}, ${r[9]}, ${r[10]} ${r[8]}`)}_rb/`,
+          })));
+        }
+      } catch { t.squares.delete(square); /* offline: ask again at the next refresh */ }
+    }
+    return [...t.squares.values()].flat();
+  }
+
   function updateNearby(force = false) {
     if (!trip?.homes || !has("nearbyCard") || !trip.pos) return;
     // Always there, except while a price question is waiting for its answer:
@@ -1344,16 +1371,20 @@
   }
 
   async function renderNearby(t, pos) {
-    const d = await snapshotHomes();
+    const [live, d] = await Promise.all([liveHomes(t, pos), snapshotHomes()]);
     if (trip !== t) return;
-    if (!d) { $("nearby-title").textContent = "Couldn’t load homes for sale. Trying again soon."; t.nearbyAt = null; return; }
-    const all = d.objs.map((h) => ({ h, m: dist(pos, [h.lng, h.lat]) })).sort((x, y) => x.m - y.m);
+    const within = (objs) => objs.map((h) => ({ h, m: dist(pos, [h.lng, h.lat]) })).filter((x) => x.m <= FAR_M).sort((x, y) => x.m - y.m);
+    // The lookup works anywhere in the US. Where it has nothing (no signal, or
+    // this month's lookups are used up), the saved Zillow list, where it reaches.
+    let all = within(live), asOf = all[0]?.h.asOf, from = "RentCast";
+    if (!all.length && d) { all = within(d.objs); asOf = d.asOf; from = "Zillow"; }
     let near = all.filter((x) => x.m <= NEAR_M);
-    if (near.length < NEAR_MIN) near = all.filter((x) => x.m <= FAR_M).slice(0, NEAR_MIN);
+    if (near.length < NEAR_MIN) near = all.slice(0, NEAR_MIN);
     near = near.slice(0, NEAR_MAX);
     if (!near.length) {
       $("nearby-title").textContent = `No homes for sale within ${far(FAR_M / 1000)}`;
-      $("nearbyNote").textContent = "My list has nothing this close to the car. It covers the Front Range and the drive from Phoenix to Boulder.";
+      $("nearbyNote").textContent = t.demo ? "A demo drive only shows homes that have already been looked up. A real trip looks them up as it goes."
+        : "Either nothing is for sale this close to the car, or this month’s lookups are used up.";
       $("nearbyTiers").textContent = ""; $("nearbyAll").textContent = ""; $("nearbyMore").hidden = true; $("nearbySnap").textContent = "";
       return;
     }
@@ -1379,10 +1410,10 @@
     list.hidden = !t.nearbyOpen;
     $("nearbyMore").hidden = false;
     $("nearbyMore").textContent = t.nearbyOpen ? "Hide the full list" : `Show all ${near.length}, cheapest first`;
-    // The snapshot is meant to be refreshed at least every three months.
-    const old = (Date.now() - Date.parse(d.asOf)) / 864e5 > 92;
-    $("nearbySnap").textContent = `Listed on Zillow on ${dateName(d.asOf)}. Some may have sold since.${old ? " This list is more than three months old." : ""}`;
-    if (has("snapDate")) $("snapDate").textContent = dateName(d.asOf);
+    // Either list is meant to be no more than three months old.
+    const old = (Date.now() - Date.parse(asOf)) / 864e5 > 92;
+    $("nearbySnap").textContent = `${from === "RentCast" ? `For sale on ${dateName(asOf)}, from RentCast. Tap a home to look it up on Zillow.` : `Listed on Zillow on ${dateName(asOf)}.`} Some may have sold since.${old ? " This list is more than three months old." : ""}`;
+    if (d && has("snapDate")) $("snapDate").textContent = dateName(d.asOf);
   }
 
   function toggleNearbyList() {
