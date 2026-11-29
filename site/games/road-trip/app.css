@@ -182,3 +182,14 @@
   .home .addr { color: var(--teal); font-size: .88rem; }
   .home .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .home .away { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+
+  /* Town Trivia with several people: an answer, then a button for each person. */
+  #trip { display: flex; flex-direction: column; gap: 16px; }
+  .vote { display: grid; gap: 7px; }
+  .vote .opt { font-weight: 600; background: var(--deep); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .vote .opt.right { border-color: var(--good); background: rgba(123, 227, 160, .14); }
+  .options .chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 2px 4px; }
+  .options .chips button { text-align: center; font-size: .92rem; padding: 9px 14px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); }
+  .options .chips button.on { background: var(--line); border-color: var(--line); color: #17110a; }
+  .options .chips button.ok { background: rgba(123, 227, 160, .25); border-color: var(--good); color: var(--text); }
+  .options .chips button.no { background: rgba(255, 122, 107, .2); border-color: var(--bad); color: var(--text); }
