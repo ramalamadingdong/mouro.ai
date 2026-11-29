@@ -9,8 +9,8 @@
 // Town Trivia loads its state's file of home values from mouro.ai
 // (homes/data/values/CO.json), which tells mouro.ai the state, never the
 // position, and keeps nothing about it. For homes for sale it sends mouro.ai
-// the half-degree square the car is in (about 35 miles across), never the
-// position; mouro.ai gets that square's homes from RentCast and records
+// a square of the map the car is in (about 35 miles across, down to about 8
+// in busy areas), never the position; mouro.ai gets that square's homes from RentCast and records
 // nothing about who asked (server/src/homes.js). The
 // only thing that uses our realtime server is Categories (car screen +
 // remotes), whose room holds the word game alone: letter, category, timer,
@@ -1320,28 +1320,41 @@
   }
 
   // Homes from mouro.ai's lookup (server/src/homes.js), which gets them from
-  // RentCast and keeps them for 90 days. The page sends the half-degree square
-  // the car is in, never the position, and asks for each square once a trip.
-  // The lookups are rationed (RentCast's free plan), so a demo drive only
-  // reads what the server already has (spend=0).
-  const squareOf = (pos) => `${(Math.floor(pos[1] * 2) / 2).toFixed(1)},${(Math.floor(pos[0] * 2) / 2).toFixed(1)}`;
+  // RentCast and keeps them for 90 days. The page sends a square of the map
+  // the car is in, never the position: half a degree across (about 35 miles),
+  // and where the server says that square was too busy to be complete
+  // (`more`), the quarter-degree and then the eighth-degree square inside it
+  // (about 8 miles). Each square is asked for once a trip. The lookups are
+  // rationed (RentCast's free plan), so a demo drive only reads what the
+  // server already has (spend=0).
+  const HOME_SIZES = [0.5, 0.25, 0.125];
+  const squareOf = (pos, size) => `${(Math.floor(pos[1] / size) * size).toFixed(3)},${(Math.floor(pos[0] / size) * size).toFixed(3)}`;
   async function liveHomes(t, pos) {
-    const square = squareOf(pos);
-    if (!t.squares.has(square)) {
-      t.squares.set(square, []);
-      try {
-        const res = await fetch(`/rt/homes?cell=${square}&spend=${t.demo ? 0 : 1}`, { headers: { "X-Road-Trip": "1" }, signal: AbortSignal.timeout?.(40000) });
-        const data = res.ok ? await res.json() : null;
-        // No listing page comes with these, so a tap looks the address up on Zillow.
-        for (const c of data?.cells || []) {
-          t.squares.set(c.cell, c.homes.map((r) => ({
-            lat: r[0], lng: r[1], p: r[2], bd: r[3], ba: r[4], sf: r[5], t: r[6], a: r[7], z: r[8], c: r[9], asOf: c.asOf,
-            u: `https://www.zillow.com/homes/${encodeURIComponent(`${r[7]}, ${r[9]}, ${r[10]} ${r[8]}`)}_rb/`,
-          })));
-        }
-      } catch { t.squares.delete(square); /* offline: ask again at the next refresh */ }
+    for (const size of HOME_SIZES) {
+      const square = squareOf(pos, size), id = `${size}:${square}`;
+      if (!t.squares.has(id)) {
+        t.squares.set(id, { homes: [], more: false });
+        try {
+          const res = await fetch(`/rt/homes?cell=${square}&size=${size}&spend=${t.demo ? 0 : 1}`, { headers: { "X-Road-Trip": "1" }, signal: AbortSignal.timeout?.(40000) });
+          const data = res.ok ? await res.json() : null;
+          // No listing page comes with these, so a tap looks the address up on Zillow.
+          for (const c of data?.cells || []) {
+            t.squares.set(`${c.size}:${c.cell}`, {
+              more: c.more,
+              homes: c.homes.map((r) => ({
+                lat: r[0], lng: r[1], p: r[2], bd: r[3], ba: r[4], sf: r[5], t: r[6], a: r[7], z: r[8], c: r[9], asOf: c.asOf,
+                u: `https://www.zillow.com/homes/${encodeURIComponent(`${r[7]}, ${r[9]}, ${r[10]} ${r[8]}`)}_rb/`,
+              })),
+            });
+          }
+        } catch { t.squares.delete(id); break; /* offline: ask again at the next refresh */ }
+      }
+      if (trip !== t || !t.squares.get(id)?.more) break;
     }
-    return [...t.squares.values()].flat();
+    // A home can be in a square and in the bigger one around it.
+    const byAddress = new Map();
+    for (const sq of t.squares.values()) for (const h of sq.homes) byAddress.set(`${h.a}|${h.z}`, h);
+    return [...byAddress.values()];
   }
 
   function updateNearby(force = false) {

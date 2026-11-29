@@ -1,11 +1,19 @@
 // Homes for sale near the car, for Town Trivia (site/games/road-trip/).
 //
-//   GET /rt/homes?cell=39.5,-105.5&spend=1      (header X-Road-Trip: 1)
+//   GET /rt/homes?cell=39.5,-105.5&size=0.5&spend=1      (header X-Road-Trip: 1)
 //
-// The page sends the half-degree square the car is in (about 35 miles
-// across), never its position. This asks RentCast for the homes for sale in
-// that square, keeps the answer for 90 days, and sends it back together with
-// any neighbouring squares it already has.
+// The page sends a square of the map the car is in, never its position. This
+// asks RentCast for the homes for sale in that square, keeps the answer for
+// 90 days, and sends it back together with any neighbouring squares of the
+// same size it already has.
+//
+// Squares start half a degree across (about 35 miles). RentCast returns at
+// most 500 homes a call, and in a busy area that is an uneven sample that can
+// miss the town the car is in. So an answer that hit the limit is marked
+// `more`, and the page may then ask for the quarter-degree square inside it,
+// and once more for the eighth-degree one (about 8 miles), where any 500
+// homes are near enough. A smaller square is only looked up when its parent
+// said `more`, so empty country never costs more than one call.
 //
 // MONEY: RentCast's free plan is 50 requests a month, and it bills every
 // request over that automatically. So the budget is enforced here, and it
@@ -21,7 +29,8 @@
 //     as a full budget.
 // Raise MAX_CALLS only together with the RentCast plan.
 //
-// PRIVACY: a square is not a position, and nothing here records who asked.
+// PRIVACY: a square is not a position (the smallest is about 8 by 7 miles,
+// and only in busy areas), and nothing here records who asked.
 // The log line says how many calls are used, not where. See CLAUDE.md, "No
 // user may ever see another user's location".
 
@@ -34,17 +43,22 @@ export const MAX_CALLS = 45;
 export const WINDOW_MS = 31 * 864e5;
 export const FRESH_MS = 90 * 864e5;
 const RETRY_MS = 6 * 36e5;
-const CELL = 0.5;
+export const SIZES = [0.5, 0.25, 0.125];
+const LIMIT = 500;
 const TYPES = { 'Single Family': 'singleFamily', Condo: 'condo', Townhouse: 'townhome', Manufactured: 'manufactured', 'Multi-Family': 'multiFamily', Apartment: 'apartment' };
 
-/** "39.5,-105.5" → [39.5, -105.5], or null unless it is a US half-degree square. */
-export function parseCell(text) {
-  const m = /^(-?\d{1,3}\.[05]),(-?\d{1,3}\.[05])$/.exec(text ?? '');
-  if (!m) return null;
+/** ("39.5,-105.5", "0.5") → [39.5, -105.5, 0.5], or null unless it is a US square on that grid. */
+export function parseCell(text, sizeText = '0.5') {
+  const size = SIZES.find((s) => String(s) === sizeText);
+  const m = /^(-?\d{1,3}(?:\.\d{1,3})?),(-?\d{1,3}(?:\.\d{1,3})?)$/.exec(text ?? '');
+  if (!m || !size) return null;
   const lat = +m[1], lng = +m[2];
-  return lat >= 18 && lat < 72 && lng >= -170 && lng < -65 ? [lat, lng] : null;
+  const onGrid = (v) => Math.abs(v / size - Math.round(v / size)) < 1e-9;
+  return onGrid(lat) && onGrid(lng) && lat >= 18 && lat < 72 && lng >= -170 && lng < -65 ? [lat, lng, size] : null;
 }
-const cellName = ([lat, lng]) => `${lat.toFixed(1)},${lng.toFixed(1)}`;
+const cellName = ([lat, lng]) => `${lat.toFixed(3)},${lng.toFixed(3)}`;
+/** The square of the next size up that holds this one. */
+const parentOf = ([lat, lng, size]) => { const big = size * 2; return [Math.floor(lat / big + 1e-9) * big, Math.floor(lng / big + 1e-9) * big, big]; };
 
 // The VPS's own resolver has failed on rentcast.io while public ones worked,
 // so fall back to those.
@@ -103,29 +117,31 @@ export function createHomes({ dataDir, log = () => {}, now = Date.now, call = re
   }
   const used = () => ledger.filter((t) => now() - t < WINDOW_MS).length;
 
-  const failedAt = new Map(); // cell → when its last call failed
+  const failedAt = new Map(); // square → when its last call failed
   let busy = Promise.resolve();
 
-  const file = (cell) => join(cellsDir, `${cellName(cell).replace(',', '_')}.json`);
+  const file = (cell) => join(cellsDir, `${cell[2]}_${cellName(cell).replace(',', '_')}.json`);
   function cached(cell) {
     try { return JSON.parse(readFileSync(file(cell), 'utf8')); } catch { return null; }
   }
 
   /** The one place a RentCast call is made. Returns the stored answer or null. */
   async function fetchCell(cell) {
-    const name = cellName(cell);
+    const name = `${cell[2]}:${cellName(cell)}`;
     let key = '';
     try { key = readFileSync(keyFile, 'utf8').trim(); } catch { /* no key: cache only */ }
     if (!key || closed) return null;
     if (now() - (failedAt.get(name) ?? -Infinity) < RETRY_MS) return null;
+    // A smaller square only where the one around it was too busy to be complete.
+    if (cell[2] < SIZES[0] && !cached(parentOf(cell))?.more) return null;
     if (used() >= MAX_CALLS) return null;
     // Count it first, on disk, so nothing that goes wrong afterwards can lose it.
     ledger = [...ledger.filter((t) => now() - t < WINDOW_MS), now()];
     try { save(ledgerFile, ledger); } catch (err) { closed = true; log('homes: could not write the ledger, stopping calls:', err.message); return null; }
-    const lat = cell[0] + CELL / 2, lng = cell[1] + CELL / 2;
+    const size = cell[2], lat = cell[0] + size / 2, lng = cell[1] + size / 2;
     // Far enough to reach the corners of the square, in miles.
-    const radius = Math.ceil(Math.hypot(CELL / 2 * 69.2, CELL / 2 * 69.2 * Math.cos(lat * Math.PI / 180))) + 1;
-    const url = `https://api.rentcast.io/v1/listings/sale?${new URLSearchParams({ latitude: lat.toFixed(4), longitude: lng.toFixed(4), radius: String(radius), status: 'Active', limit: '500' })}`;
+    const radius = Math.ceil(Math.hypot(size / 2 * 69.2, size / 2 * 69.2 * Math.cos(lat * Math.PI / 180))) + 1;
+    const url = `https://api.rentcast.io/v1/listings/sale?${new URLSearchParams({ latitude: lat.toFixed(4), longitude: lng.toFixed(4), radius: String(radius), status: 'Active', limit: String(LIMIT) })}`;
     try {
       const list = await call(url, key);
       if (!Array.isArray(list)) throw new Error('unexpected answer');
@@ -133,7 +149,9 @@ export function createHomes({ dataDir, log = () => {}, now = Date.now, call = re
         .filter((h) => TYPES[h.propertyType] && h.price > 0 && Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && h.addressLine1)
         .map((h) => [+h.latitude.toFixed(5), +h.longitude.toFixed(5), Math.round(h.price), h.bedrooms ?? null, h.bathrooms ?? null, h.squareFootage ?? null,
           TYPES[h.propertyType], String(h.addressLine1), String(h.zipCode ?? ''), String(h.city ?? ''), String(h.state ?? '')]);
-      const answer = { cell: name, asOf: new Date(now()).toISOString().slice(0, 10), at: now(), homes };
+      // At the limit, RentCast had more than it sent: a smaller square is worth asking for.
+      const more = list.length >= LIMIT && size > SIZES.at(-1);
+      const answer = { cell: cellName(cell), size, asOf: new Date(now()).toISOString().slice(0, 10), at: now(), more, homes };
       save(file(cell), answer);
       log(`homes: 1 RentCast call, ${homes.length} homes kept, ${used()} of ${MAX_CALLS} used in the last 31 days`);
       return answer;
@@ -158,12 +176,13 @@ export function createHomes({ dataDir, log = () => {}, now = Date.now, call = re
       mine = await turn;
     }
     const cells = mine ? [mine] : [];
-    for (const dLat of [-CELL, 0, CELL]) for (const dLng of [-CELL, 0, CELL]) {
+    const size = cell[2];
+    for (const dLat of [-size, 0, size]) for (const dLng of [-size, 0, size]) {
       if (!dLat && !dLng) continue;
-      const near = cached([cell[0] + dLat, cell[1] + dLng]);
+      const near = cached([cell[0] + dLat, cell[1] + dLng, size]);
       if (near) cells.push(near);
     }
-    return { cols: ['lat', 'lng', 'price', 'beds', 'baths', 'sqft', 'type', 'address', 'zip', 'city', 'state'], cells: cells.map(({ cell: c, asOf, homes }) => ({ cell: c, asOf, homes })) };
+    return { cols: ['lat', 'lng', 'price', 'beds', 'baths', 'sqft', 'type', 'address', 'zip', 'city', 'state'], cells: cells.map(({ cell: c, size: s, asOf, more, homes }) => ({ cell: c, size: s, asOf, more: !!more, homes })) };
   }
 
   return {
@@ -172,7 +191,7 @@ export function createHomes({ dataDir, log = () => {}, now = Date.now, call = re
     /** Answers /rt/homes. */
     async handle(req, res) {
       const url = new URL(req.url, 'http://x');
-      const cell = parseCell(url.searchParams.get('cell'));
+      const cell = parseCell(url.searchParams.get('cell'), url.searchParams.get('size') ?? '0.5');
       // The header keeps stray crawlers from spending the budget.
       if (req.method !== 'GET' || !cell || req.headers['x-road-trip'] !== '1') {
         res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request');
