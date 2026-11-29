@@ -1,14 +1,15 @@
-// Road Trip games: the code shared by /games/road-trip/trivia/, /photo/,
-// /homes/ and /categories/. Each page sets <body data-game="..."> and carries only its own
+// Road Trip games: the code shared by /games/road-trip/trivia/, /photo/ and
+// /categories/ (/homes/ only forwards to /trivia/, which took its game over). Each page sets <body data-game="..."> and carries only its own
 // markup; the parts for other games are simply never wired up.
 //
 // PRIVACY RULE: a player's location must never be visible to anyone else.
 // The position goes from the browser straight to OpenStreetMap (Nominatim,
 // OSRM) and Wikimedia, and is kept only in memory. Nothing about places goes
 // into localStorage (past games keep a date and a score) or to mouro.ai.
-// Home Price Guess loads its state's file of home values from mouro.ai
+// Town Trivia loads its state's file of home values from mouro.ai
 // (homes/data/values/CO.json), which tells mouro.ai the state, never the
-// position, and keeps nothing about it. The
+// position, and keeps nothing about it; its question pack and the homes for
+// sale are files it loads whole, whatever the position. The
 // only thing that uses our realtime server is Categories (car screen +
 // remotes), whose room holds the word game alone: letter, category, timer,
 // names, scores. The rules in games/road-trip/ reject any other field. Never
@@ -55,6 +56,19 @@
     const dLat = rad(b[1] - a[1]), dLon = rad(b[0] - a[0]);
     const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2;
     return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+  // Compass bearing from a to b, in degrees (0 north, 90 east).
+  function bearing(a, b) {
+    const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]));
+    const x = Math.cos(rad(a[1])) * Math.sin(rad(b[1])) - Math.sin(rad(a[1])) * Math.cos(rad(b[1])) * Math.cos(rad(b[0] - a[0]));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  // The point m metres from p in the direction deg.
+  function offset(p, deg, m) {
+    const d = m / 6371000, la1 = rad(p[1]), lo1 = rad(p[0]);
+    const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(rad(deg)));
+    const lo2 = lo1 + Math.atan2(Math.sin(rad(deg)) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    return [lo2 * 180 / Math.PI, la2 * 180 / Math.PI];
   }
   function projSeg(p, a, b) {
     const k = Math.cos(rad(p[1]));
@@ -135,28 +149,20 @@
 
   function addScore(n) { trip.score += n; $("score").textContent = trip.score; }
 
-  // Each page is one game: <body data-game="trivia|photo|homes|categories">.
+  // Each page is one game: <body data-game="trivia|photo|categories">.
   const GAME = document.body.dataset.game;
   const has = (id) => !!document.getElementById(id);
   const DEMO_FROM = "Boulder, Colorado", DEMO_TO = "Colorado Springs, Colorado";
 
-  // Town trivia needs no destination: live, it just follows the phone; the
-  // demo drives a fixed route. Photo guess needs the route to look ahead.
+  // No destination, ever: live, a game just follows the phone and looks at
+  // what is around the car. Only the demo drive has a route, a fixed one.
   async function startTrip(demo) {
     const msg = $("setupMsg");
     msg.className = "msg"; msg.textContent = demo ? "Planning the demo drive…" : "Getting your location…";
     $("start").disabled = true; $("demo").disabled = true;
     try {
       let route = null, dest = null, from, destName = "";
-      if (GAME === "photo") {
-        let fromText = $("from").value.trim(), toText = $("to").value.trim();
-        if (demo && !fromText && !toText) { fromText = DEMO_FROM; toText = DEMO_TO; }
-        if (!toText) throw new Error("Type where you’re going first.");
-        if (demo && !fromText) throw new Error("For a demo drive, type where it starts too.");
-        from = fromText ? (await geocode(fromText)).p : await myPosition();
-        msg.textContent = "Finding the route…";
-        dest = await geocode(toText); destName = toText;
-      } else if (demo) {
+      if (demo) {
         // A page can offer other demo routes: <select id="demoRoute"> with "From|To" values.
         const [demoFrom, demoTo] = has("demoRoute") ? $("demoRoute").value.split("|") : [DEMO_FROM, DEMO_TO];
         from = (await geocode(demoFrom)).p;
@@ -167,13 +173,14 @@
       }
       if (dest) {
         route = await fetchRoute(from, dest.p);
-        if (route.duration < 300) throw new Error("That’s under five minutes away. Pick somewhere further.");
       }
       trip = {
         demo, route, dest, destName, score: 0, startedAt: Date.now(),
         vtime: 0, speed: +$("speed").value, paused: false,
-        pos: from, snap: route ? snap(route, from) : null, offCount: 0, lastReroute: 0,
-        imperial: false, trivia: GAME === "trivia" || GAME === "homes", homes: GAME === "homes", photo: GAME === "photo", state: null,
+        pos: from, snap: route ? snap(route, from) : null, heading: null, headFrom: null, headingAt: 0,
+        // Town Trivia is the trivia and the home prices in one game.
+        imperial: false, trivia: GAME === "trivia", homes: GAME === "trivia", photo: GAME === "photo", state: null,
+        packUsed: new Set(), lastPriced: null, lastLine: "",
         town: undefined, county: undefined, queue: [], showing: null, triviaTypes: [], seenPlaces: new Set(), places: 0,
         round: null, usedPhotos: new Set(), photoSearching: false, photoRetryAt: 0,
         lastPoll: 0, lastPollPos: null, polling: false, timers: [], watch: null, done: false,
@@ -207,12 +214,13 @@
     $("end").textContent = "End";
     $("score").textContent = "0"; $("tripMsg").textContent = trip.demo ? `Demo drive at ${trip.speed}× speed. Trip time runs ${trip.speed}× faster too.` : "";
     if (trip.trivia) $("where").textContent = "Finding where we are…";
-    else { $("where").innerHTML = "On the way to <em></em>"; $("where").querySelector("em").textContent = trip.destName; }
+    else if (trip.route) { $("where").innerHTML = "Demo drive to <em></em>"; $("where").querySelector("em").textContent = trip.destName; }
+    else $("where").textContent = `Photos from within ${far(PHOTO_KM)} of the car`;
     $("progress").hidden = !trip.route;
-    $("leftLabel").textContent = trip.route ? "To go" : "Places";
+    $("leftLabel").textContent = trip.route ? "To go" : trip.photo ? "Photos" : "Places";
     if (trip.trivia) { $("triviaCard").hidden = false; setTriviaIdle("The first question arrives as soon as we know which town we’re in."); }
     if (trip.homes) { $("nearbyCard").hidden = false; $("nearby-title").textContent = "Finding homes for sale near you…"; $("nearbyTiers").textContent = ""; $("nearbyAll").textContent = ""; $("nearbyMore").hidden = true; $("nearbyNote").textContent = ""; }
-    if (trip.photo) { $("photoCard").hidden = false; resetPhotoCard("Looking for a photo along the road ahead…"); }
+    if (trip.photo) { $("photoCard").hidden = false; resetPhotoCard("Looking for a photo of something near the car…"); }
     window.scrollTo({ top: 0 });
   }
 
@@ -228,40 +236,20 @@
   function onFix(p) {
     if (!trip || trip.done) return;
     trip.pos = p;
+    // Direction of travel: from the last fix at least 40 m back.
+    if (!trip.headFrom) trip.headFrom = p;
+    else if (dist(trip.headFrom, p) >= 40) { trip.heading = bearing(trip.headFrom, p); trip.headFrom = p; trip.headingAt = Date.now(); }
     if (trip.homes) updateNearby();
     if (p[1] > 18 && p[1] < 72 && p[0] < -50) trip.imperial = true; // US, as far as distances go
     if (trip.route) {
       const s = snap(trip.route, p, trip.snap.i);
-      if (!trip.demo && s.d > 250) {
-        trip.offCount++;
-        if (trip.offCount >= 3 && Date.now() - trip.lastReroute > 60000) reroute();
-      } else {
-        trip.offCount = 0;
-        // GPS jitter can snap a little backwards; never let progress go back.
-        if (s.time >= trip.snap.time - 30) trip.snap = s;
-      }
+      if (s.time >= trip.snap.time - 30) trip.snap = s;
     }
-    if (trip.photo) checkPhotoPassed();
     if (trip.trivia) pollPlace();
-    if (trip.route && trip.route.duration - trip.snap.time < 45 && (trip.demo || dist(p, trip.dest.p) < 300)) arrive();
+    if (trip.route && trip.route.duration - trip.snap.time < 45) arrive();
   }
-
-  async function reroute() {
-    trip.lastReroute = Date.now();
-    say("Off the planned route. Finding a new one…");
-    try {
-      const route = await fetchRoute(trip.pos, trip.dest.p);
-      if (!trip) return;
-      trip.route = route; trip.snap = snap(route, trip.pos); trip.offCount = 0;
-      say("New route found.");
-      const r = trip.round;
-      if (r && !r.passed) {
-        const s = snap(route, r.coord);
-        if (s.d > 450 || s.time <= trip.snap.time) { cancelRound("The new route doesn’t go past that photo, so here’s another one."); }
-        else r.routeTime = s.time;
-      }
-    } catch (err) { say("Couldn’t find a new route yet. Trying again soon.", true); }
-  }
+  // Which way the car is going, or null when it has stood still for two minutes.
+  const heading = () => (trip.heading != null && (trip.demo || Date.now() - trip.headingAt < 120000) ? trip.heading : null);
 
   function tick() {
     if (!trip || trip.done) return;
@@ -270,14 +258,14 @@
       $("left").textContent = minutes(trip.route.duration - trip.snap.time);
       $("left").title = miles(trip.route.distance - trip.snap.meters);
       $("bar").style.width = `${Math.min(100, 100 * trip.snap.time / trip.route.duration).toFixed(1)}%`;
-    } else $("left").textContent = trip.places;
+    } else $("left").textContent = trip.photo ? trip.photos : trip.places;
     if (trip.photo && !trip.round && !trip.photoSearching && tripClock() >= trip.photoRetryAt) findPhoto();
   }
 
   function summary() {
     return trip.trivia
       ? `${trip.correct} of ${trip.answered} right, ${trip.score} points.`
-      : `${trip.photos} photo${trip.photos === 1 ? "" : "s"} guessed, ${trip.score} points.`;
+      : `${trip.correct} of ${trip.photos} photo${trip.photos === 1 ? "" : "s"} right, ${trip.score} points.`;
   }
 
   function arrive() {
@@ -287,7 +275,7 @@
     say(`Trip over. ${summary()}`);
     $("end").textContent = "Done";
     $("left").textContent = "0 min"; $("bar").style.width = "100%";
-    if (trip.photo) { if (!trip.round?.passed) resetPhotoCard("We’re here. No more photos this trip."); $("nextPhoto").hidden = true; }
+    if (trip.photo) { trip.round = null; resetPhotoCard("Demo drive over. No more photos."); }
     $("pause").hidden = true;
     saveHistory();
     stopTimers();
@@ -311,7 +299,7 @@
     if (has("photoCard")) $("photoCard").hidden = true;
     if (has("nearbyCard")) $("nearbyCard").hidden = true;
     $("setup").hidden = false;
-    updateStartButton(); // the passenger box is still ticked: Start works again
+    updateStartButton();
     renderHistory();
   }
 
@@ -345,6 +333,8 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ((trip && !trip.done) || cat)) keepAwake(); });
 
   // ── Town trivia ─────────────────────────────────────────────────────────
+  // Each place gets a trivia question, then a guess at what homes cost there.
+  const ASKS = ["trivia", "price"];
   const SETTLEMENT = new Set(["city", "town", "village", "hamlet", "municipality", "borough", "suburb"]);
 
   async function pollPlace() {
@@ -373,15 +363,15 @@
         if (trip !== t) return;
         const qid = c.addresstype === "county" || c.name === county ? c.extratags?.wikidata : null;
         trip.countyQid = qid;
-        // Home prices: the town is the better question (and has listings), so a
-        // county only gets one where there is no town.
-        if (!(trip.homes && town)) enqueue({ kind: "county", name: county, qid, firstFix });
+        // The town is the better subject (and has homes for sale), so a county
+        // only gets questions where there is no town.
+        if (!town) for (const ask of ASKS) enqueue({ kind: "county", name: county, qid, firstFix, ask });
       }
-      if (newTown) enqueue({ kind: "town", name: town, qid: townQid, county, firstFix });
-      // New county, or a quiet stretch with no new town: ask about a town
-      // nearby in this county.
-      const quiet = tripClock() - (t.lastAsked ?? 0) > 5 * 60;
-      if (newCounty || (quiet && !t.queue.length && !t.showing)) queueNearby();
+      if (newTown) for (const ask of ASKS) enqueue({ kind: "town", name: town, qid: townQid, county, firstFix, ask });
+      // A quiet stretch with no new town: more about this town if there is
+      // more, otherwise a town nearby.
+      const quiet = tripClock() - (t.lastAsked ?? 0) > 4 * 60;
+      if (quiet && !t.queue.length && !t.showing && !(await moreAbout(t))) queueNearby();
     } catch { /* offline for a moment: the next fix tries again */ }
     finally { t.polling = false; }
   }
@@ -411,16 +401,16 @@
       .filter((x) => x.name && !/\b(metropolitan|statistical area|census tract|region)\b/i.test(x.desc) && !/^county\b/i.test(x.desc));
   }
 
-  // Look small first, then wider: 5, 15 and 30 km in this county, then 60
-  // and 100 km anywhere. The card says how far it's looking, and the question
-  // says how far away the town is.
-  const SEARCH = [[5, true], [15, true], [30, true], [60, false], [100, false]];
+  // Only what is around the car: 5 miles in this county, then 10, 15 and at
+  // most 25 miles anywhere. The card says how far it's looking, and the
+  // question says how far away the town is.
+  const SEARCH = [[8, true], [16, false], [25, false], [40, false]];
   const far = (km) => trip?.imperial ? `${Math.max(1, Math.round(km / 1.609))} mi` : `${Math.max(1, Math.round(km))} km`;
   async function queueNearby() {
     const t = trip;
     if (!t || t.nearbyBusy) return;
     t.nearbyBusy = true;
-    const unseen = (list) => list.find((x) => !t.seenPlaces.has(`town:${x.qid}`) && x.name !== t.town);
+    const unseen = (list) => list.find((x) => !t.seenPlaces.has(`town:${x.qid}:trivia`) && x.name !== t.town);
     try {
       let next = null;
       for (const [km, inCounty] of SEARCH) {
@@ -434,10 +424,10 @@
         if (next) break;
       }
       if (trip !== t) return;
-      if (next) enqueue({ kind: "town", name: next.name, qid: next.qid, nearby: next.km });
+      if (next) for (const ask of ASKS) enqueue({ kind: "town", name: next.name, qid: next.qid, nearby: next.km, ask });
       else {
-        t.lastAsked = tripClock(); // nothing new within 100 km: wait another quiet stretch
-        if (!t.showing) $("triviaWait").textContent = "No towns we haven’t asked about within 100 km. Next question at the next town.";
+        t.lastAsked = tripClock(); // nothing new close by: wait another quiet stretch
+        if (!t.showing) $("triviaWait").textContent = `No towns we haven’t asked about within ${far(40)}. Next question at the next town.`;
       }
     } catch { /* try again on a later fix */ }
     finally { t.nearbyBusy = false; }
@@ -453,14 +443,15 @@
   }
 
   function enqueue(item) {
-    const key = `${item.kind}:${item.qid || item.name}`;
+    const key = item.key || `${item.kind}:${item.qid || item.name}:${item.ask}`;
     if (trip.seenPlaces.has(key)) return;
     item.state ??= trip.state;
     trip.seenPlaces.add(key);
     // Busy stretches of road cross a lot of boundaries: keep the newest few.
     trip.queue.push(item);
-    if (trip.queue.length > 3) trip.queue.shift();
+    while (trip.queue.length > 6) trip.queue.shift();
     if (!trip.showing) nextTrivia();
+    else if (trip.currentQ?.done) $("triviaNext").hidden = false;
   }
 
   async function nextTrivia() {
@@ -468,9 +459,9 @@
     while (trip === t && trip.queue.length) {
       const item = trip.queue.shift();
       trip.showing = item; trip.lastTried = item;
-      setTriviaIdle(item.nearby != null ? `Looking up ${item.name}, nearby…` : `Crossing into ${item.name}. Looking it up…`);
+      setTriviaIdle(item.ask === "price" ? `Looking up what homes cost in ${item.name}…` : item.nearby != null ? `Looking up ${item.name}, nearby…` : item.more ? `One more about ${item.name}…` : `Crossing into ${item.name}. Looking it up…`);
       let q = null;
-      try { q = await (trip.homes ? buildHomes(item) : buildTrivia(item)); } catch { q = null; }
+      try { q = await (item.ask === "price" ? buildHomes(item) : buildTrivia(item)); } catch { q = null; }
       if (trip !== t) return;
       if (q) { if (item.nearby != null) trip.nearbyMisses = 0; showTrivia(q); return; }
     }
@@ -480,10 +471,57 @@
     }
   }
 
+  // ── The hand-written questions ──────────────────────────────────────────
+  // trivia/pack.json: questions written for the towns on the roads this game
+  // gets driven on, each checked against Wikipedia (scripts/check-trivia-pack.mjs).
+  // A town in the pack is asked from it; any other town falls back to the
+  // questions built from Wikidata below. Nothing about which were asked is
+  // saved: that would be a list of places on the phone.
+  let packFile;
+  function loadPack() {
+    packFile ??= fetch("/games/road-trip/trivia/pack.json").then((r) => (r.ok ? r.json() : null)).catch(() => { packFile = undefined; return null; });
+    return packFile;
+  }
+  async function packLeft(name, state, t = trip) {
+    if (!name || !state) return [];
+    const pack = await loadPack();
+    return (pack?.towns?.[`${plainTown(name)}, ${state}`] || []).filter((q) => !t.packUsed.has(q.q));
+  }
+  async function packQuestion(item) {
+    if (item.kind !== "town") return null;
+    const left = await packLeft(item.name, item.state);
+    if (!left.length) return null;
+    const p = left[Math.floor(Math.random() * left.length)];
+    trip.packUsed.add(p.q);
+    trip.triviaTypes.push("pack");
+    return {
+      ...choices(p.a[0], p.a.slice(1)), question: p.q, punch: p.after, questionKind: "pack", kind: "town",
+      title: plainTown(item.name), firstFix: item.firstFix, nearby: item.nearby, more: item.more,
+      link: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, "_"))}`,
+    };
+  }
+  // On a quiet stretch: another question about the town we're still in.
+  async function moreAbout(t) {
+    const left = await packLeft(t.town, t.state, t);
+    if (trip !== t || !left.length) return false;
+    enqueue({ kind: "town", name: t.town, ask: "trivia", more: true, key: `more:${t.town}:${left.length}` });
+    return true;
+  }
+
+  // A different line every time somebody answers.
+  const RIGHT = ["Right!", "Correct. Somebody has been reading the plaques.", "Yes! Treat yourself at the next gas station.", "Right. The back seat is impressed.", "Correct, and without asking the driver.", "Nailed it.", "Right! That one goes on the fridge.", "Yes. Suspiciously fast, too.", "Correct. Were you here before?", "Right. Show-off."];
+  const WRONG = ["Not quite.", "Nope, but it was said with confidence.", "No. A bold guess, though.", "Wrong, but the scenery is nice.", "Not this time.", "No, and the town heard that.", "Incorrect. Blame the altitude.", "Nope. Ask for a recount at the next exit.", "No. The driver would have got it.", "Wrong. Nobody tell the locals."];
+  let lastReact = "";
+  function react(right) {
+    const pool = (right ? RIGHT : WRONG).filter((x) => x !== lastReact);
+    return (lastReact = pool[Math.floor(Math.random() * pool.length)]);
+  }
+
   function setTriviaIdle(text) {
     $("trivia-title").textContent = "Waiting for the next town";
     $("triviaQ").textContent = ""; $("triviaOpts").textContent = "";
     $("triviaAfter").hidden = true; $("triviaWait").textContent = text;
+    $("triviaPhoto").hidden = true;
   }
 
   async function entities(ids, props) {
@@ -516,6 +554,8 @@
   const nf = (n) => n.toLocaleString("en-US");
 
   async function buildTrivia(item) {
+    const packed = await packQuestion(item);
+    if (packed || item.more) return packed;
     if (!item.qid) return null;
     const ents = await entities([item.qid], "claims|sitelinks|labels");
     const e = ents[item.qid];
@@ -1056,14 +1096,15 @@
   }
 
   function showTrivia(q) {
-    trip.awaitingAnswer = true;
+    trip.awaitingAnswer = true; trip.currentQ = q;
     if (trip.homes) updateNearby();
     const card = $("triviaCard");
     card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
     navigator.vibrate?.(60);
     trip.lastAsked = tripClock();
     const away = q.nearby == null ? "" : trip.imperial ? `${Math.max(1, Math.round(q.nearby / 1.609))} mi away` : `${Math.max(1, Math.round(q.nearby))} km away`;
-    const heading = q.nearby != null ? `Nearby: ${q.title.split(",")[0]}, ${away}` : q.firstFix ? `Starting in ${q.title}` : `Welcome to ${q.title}`;
+    const place = q.title.split(",")[0];
+    const heading = q.nearby != null ? `Nearby: ${place}, ${away}` : q.more ? `More about ${place}` : q.questionKind === "homes" ? `What homes cost in ${place}` : q.firstFix ? `Starting in ${q.title}` : `Welcome to ${q.title}`;
     $("trivia-title").textContent = heading;
     notifyQuestion(q, heading);
     $("triviaQ").textContent = q.question;
@@ -1087,31 +1128,47 @@
   }
 
   function answerTrivia(q, i) {
-    if (!trip) return;
+    if (!trip || q.done) return;
+    q.done = true;
     const buttons = [...$("triviaOpts").children];
     buttons.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
     const right = i === q.answer;
     trip.answered++;
     if (right) { trip.correct++; addScore(10); }
-    const why = q.detail || `It’s ${q.options[q.answer]}.`;
-    $("triviaResult").textContent = right ? `Right! +10 points. ${why}` : `Not quite. ${why}`;
-    $("triviaFact").textContent = q.fact ? `Did you know? ${q.fact}` : "";
+    // A hand-written question has its own punchline; the others say what the
+    // answer was and add a fact from Wikipedia.
+    const why = q.detail || (q.punch ? (right ? "" : `It was: ${q.options[q.answer]}.`) : `It’s ${q.options[q.answer]}.`);
+    $("triviaResult").textContent = [react(right), right ? "+10 points." : "", why].filter(Boolean).join(" ");
+    const fact = q.punch || (q.fact ? `Did you know? ${q.fact}` : "");
+    $("triviaFact").textContent = fact;
+    $("triviaFact").hidden = !fact;
     $("triviaLately").textContent = q.lately ? `Lately: ${q.lately}` : "";
     $("triviaLately").hidden = !q.lately;
-    $("triviaFact").hidden = !q.fact;
     $("triviaLink").href = q.link; $("triviaLink").hidden = !q.link;
-    if (q.questionKind === "homes") { renderListings(q); trip.awaitingAnswer = false; updateNearby(true); }
+    $("triviaLink").textContent = q.questionKind === "homes" ? "This town on Zillow" : "Read more on Wikipedia";
+    if (q.questionKind === "homes") renderListings(q); else $("listings").textContent = "";
+    $("triviaNext").hidden = !trip.queue.length;
     $("triviaAfter").hidden = false;
+    trip.awaitingAnswer = false;
+    updateNearby(true);
     const t = trip;
-    // Leave the fact up a while, then move on to anything waiting.
-    setTimeout(() => { if (trip === t && t.showing && $("triviaAfter").hidden === false) { t.showing = null; if (t.queue.length) nextTrivia(); else $("triviaWait").textContent = "Next question when we cross into a new town or county."; } }, t.homes ? 45000 : 15000);
+    // Leave the answer up a while, then move on to anything waiting.
+    setTimeout(() => advanceTrivia(t, q), q.questionKind === "homes" ? 45000 : 25000);
+  }
+  // On to the next question: after a while, or when Next is tapped.
+  function advanceTrivia(t, q) {
+    if (trip !== t || t.currentQ !== q || !q.done || !t.showing) return;
+    t.showing = null; t.currentQ = null;
+    if (t.queue.length) nextTrivia();
+    else { $("triviaNext").hidden = true; $("triviaWait").textContent = "Next question when we cross into a new town or county."; }
   }
 
   // ── Home price guess ────────────────────────────────────────────────────
   // The answer is Zillow's typical home value (ZHVI) for the town, or its
   // county when Zillow has no figure for the town; that covers the whole US.
   // Homes for sale near the car come from a dated snapshot of Zillow listings
-  // (Colorado towns, for now; see renderNearby). Both files are made by
+  // (the Front Range and the Phoenix to Boulder drive, for now; see
+  // renderNearby). Both files are made by
   // scripts/home-values.mjs and scripts/home-listings.mjs.
   const HOMES_DATA = "/games/road-trip/homes/data";
   const homeFiles = {};
@@ -1155,13 +1212,39 @@
     const where = hit.fallback ? `${hit.place}, where ${town} is` : hit.place;
     const { options, answer } = numberChoices(hit.value, [0.5, 0.62, 0.75, 1.3, 1.55, 1.9, 2.4], money);
     const forSale = item.kind === "town" ? listings?.towns?.[`${town}, ${st}`] || null : null;
+    const punch = priceLines(hit, values.us);
+    trip.lastPriced = hit;
     return {
+      punch,
       questionKind: "homes", title: `${town}, ${st}`, nearby: item.nearby, firstFix: item.firstFix,
       question: `What’s the typical home value in ${where}?`,
       options, answer, forSale, asOf: listings?.asOf, town, isCounty: item.kind === "county",
       detail: `Zillow’s typical home value for ${hit.place} is ${dollars(hit.value)} (${monthName(values.month)}).`,
       link: `https://www.zillow.com/${`${town} ${st}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}/`,
     };
+  }
+
+  // Something to say about a price: against the whole country, against the
+  // last place we priced, and one silly yardstick.
+  function priceLines(hit, us) {
+    const v = hit.value, lines = [];
+    if (us) {
+      const x = v / us;
+      lines.push(x >= 1.15 ? `That’s ${x.toFixed(1)} times the typical US home (${dollars(us)}).`
+        : x <= 0.87 ? `That’s ${Math.round((1 - x) * 100)}% less than the typical US home (${dollars(us)}).`
+          : `That’s about the same as the typical US home (${dollars(us)}).`);
+    }
+    const last = trip.lastPriced;
+    if (last && last.place !== hit.place && Math.abs(v - last.value) > 5000) lines.push(`${dollars(Math.abs(v - last.value))} ${v > last.value ? "more" : "less"} than ${last.place}, the last place we priced.`);
+    const silly = [
+      `In one-dollar bills laid end to end, it would stretch about ${nf(Math.round(v * 0.156 / 1609.34))} miles down the highway.`,
+      `Skip a $6 coffee every single day and you’d have it in about ${nf(Math.round(v / (6 * 365)))} years.`,
+      `On $20 a week of pocket money, that’s about ${nf(Math.round(v / 1040))} years of saving.`,
+      `Or roughly ${nf(Math.round(v / 2))} gas station hot dogs at $2 each.`,
+      `Or about ${nf(Math.round(v / 60))} tanks of gas, if you’d rather keep driving.`,
+    ].filter((x) => x !== trip.lastLine);
+    lines.push(trip.lastLine = silly[Math.floor(Math.random() * silly.length)]);
+    return lines.join(" ");
   }
 
   function renderListings(q) {
@@ -1175,10 +1258,12 @@
   }
 
   // ── Homes for sale near you ─────────────────────────────────────────────
-  // Always on screen during a trip, except while a question is waiting for an
-  // answer (the prices would give it away). The page has the whole snapshot
+  // Always on screen during a trip, except while a price question is waiting
+  // for its answer (the prices would give it away). The page has the whole snapshot
   // and picks the homes nearest the car itself: the position never leaves the
   // phone for this.
+  // Homes within 10 km (6 miles); where those are few, the nearest two dozen
+  // out to 40 km (25 miles). Nothing further than that is "near".
   const NEAR_M = 10000, NEAR_MIN = 24, NEAR_MAX = 90, FAR_M = 40000;
   async function snapshotHomes() {
     const d = await loadHomes("listings.json");
@@ -1189,8 +1274,11 @@
 
   function updateNearby(force = false) {
     if (!trip?.homes || !has("nearbyCard") || !trip.pos) return;
-    $("nearbyCard").hidden = !!trip.awaitingAnswer;
-    if (trip.awaitingAnswer) return;
+    // Always there, except while a price question is waiting for its answer:
+    // the asking prices would give it away.
+    const hide = !!trip.awaitingAnswer && trip.currentQ?.questionKind === "homes";
+    $("nearbyCard").hidden = hide;
+    if (hide) return;
     // Refresh every 2 km, but not while someone is reading the full list.
     if (!force && trip.nearbyAt && (dist(trip.nearbyAt, trip.pos) < 2000 || trip.nearbyOpen)) return;
     trip.nearbyAt = trip.pos;
@@ -1216,15 +1304,18 @@
     if (!d) { $("nearby-title").textContent = "Couldn’t load homes for sale. Trying again soon."; t.nearbyAt = null; return; }
     const all = d.objs.map((h) => ({ h, m: dist(pos, [h.lng, h.lat]) })).sort((x, y) => x.m - y.m);
     let near = all.filter((x) => x.m <= NEAR_M);
-    if (near.length < NEAR_MIN) near = all.slice(0, NEAR_MIN);
+    if (near.length < NEAR_MIN) near = all.filter((x) => x.m <= FAR_M).slice(0, NEAR_MIN);
     near = near.slice(0, NEAR_MAX);
-    const far = near[0].m > FAR_M;
+    if (!near.length) {
+      $("nearby-title").textContent = `No homes for sale within ${far(FAR_M / 1000)}`;
+      $("nearbyNote").textContent = "My list has nothing this close to the car. It covers the Front Range and the drive from Phoenix to Boulder.";
+      $("nearbyTiers").textContent = ""; $("nearbyAll").textContent = ""; $("nearbyMore").hidden = true; $("nearbySnap").textContent = "";
+      return;
+    }
     const radius = near.at(-1).m;
     const towns = [...new Set(near.slice(0, 12).map((x) => x.h.c))].slice(0, 3);
-    $("nearby-title").textContent = far ? `Closest: around ${towns[0]}` : `Around ${t.town && towns.includes(t.town) ? t.town : towns[0]}`;
-    $("nearbyNote").textContent = far
-      ? `My snapshot has no homes near here. These are the closest, ${miles(near[0].m)} away and more.`
-      : `${near.length} homes for sale within ${miles(radius)}, in ${towns.join(", ")}. Updates as you drive.`;
+    $("nearby-title").textContent = `Around ${t.town && towns.includes(t.town) ? t.town : towns[0]}`;
+    $("nearbyNote").textContent = `${near.length} homes for sale within ${miles(radius)}, in ${towns.join(", ")}. Updates as you drive.`;
     const byPrice = near.slice().sort((x, y) => x.h.p - y.h.p);
     const box = $("nearbyTiers"); box.textContent = "";
     ["Low end", "Middle", "High end"].forEach((label, k) => {
@@ -1259,64 +1350,92 @@
 
 
   // ── Photo guess ─────────────────────────────────────────────────────────
+  // A photo taken within about six miles of the car, from Wikimedia Commons.
+  // No route and no destination: while the car is moving the question is
+  // which way the spot is from the car; standing still (no direction of travel
+  // yet), how far away it is. Both are judged at the moment of the tap, from
+  // where the car is then.
   const SKIP_TITLE = /\b(map|maps|logo|seal|flag|diagram|plan|chart|coat of arms|interior|inside|menu|document|screenshot)\b/i;
+  const CAMERA_NAME = /^(PXL|IMG|DSC[NF]?|GOPR|MVI|P\d{5,}|\d{6,})\b/i;
+  // "File:Flatirons - panoramio (3).jpg" → "Flatirons"
+  const photoName = (title) => title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "").replace(/_/g, " ").replace(/\s*\(\d+\)\s*$/, "").replace(/\s*-\s*panoramio\s*$/i, "").trim();
+  const PHOTO_KM = 10;
+  const WAYS = ["Ahead of us", "On the right", "Behind us", "On the left"];
+  const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  // "Under 1 mile" … in the units the trip uses.
+  function farBands() {
+    const u = trip.imperial ? "mile" : "km", cuts = trip.imperial ? [1, 2.5, 4.5] : [1.5, 4, 7];
+    const s = (n) => (trip.imperial && n !== 1 ? `${n} ${u}s` : `${n} ${u}`);
+    return [[cuts[0], `Under ${s(cuts[0])}`], [cuts[1], `${cuts[0]} to ${s(cuts[1])}`], [cuts[2], `${cuts[1]} to ${s(cuts[2])}`], [Infinity, `More than ${s(cuts[2])}`]];
+  }
+
+  async function commonsNear(p, radius) {
+    const data = await getJSON(`https://commons.wikimedia.org/w/api.php?${qs({
+      action: "query", generator: "geosearch", ggscoord: `${p[1]}|${p[0]}`, ggsradius: radius, ggsnamespace: 6, ggslimit: 30,
+      prop: "imageinfo|coordinates", iiprop: "url|mime|size|extmetadata", iiurlwidth: 1024,
+      iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName", format: "json", formatversion: 2, origin: "*",
+    })}`);
+    return data.query?.pages || [];
+  }
 
   async function findPhoto() {
-    const t = trip, route = trip.route;
+    const t = trip;
     trip.photoSearching = true;
-    resetPhotoCard("Looking for a photo along the road ahead…");
+    resetPhotoCard("Looking for a photo of something near the car…");
     try {
-      const now = trip.snap.time, end = route.duration - 120;
-      if (end - now < 6 * 60) { resetPhotoCard("Not enough road left for another photo."); trip.photoRetryAt = Infinity; return; }
-      // Spots 6 to 40 minutes ahead, tried in a shuffled order so rounds vary in length.
-      const times = [];
-      for (let s = now + 6 * 60; s <= Math.min(end, now + 40 * 60); s += 150) times.push(s);
-      for (const at of shuffle(times).slice(0, 8)) {
-        if (trip !== t) return;
-        const { p, i } = pointAtTime(route, at);
-        const data = await getJSON(`https://commons.wikimedia.org/w/api.php?${qs({
-          action: "query", generator: "geosearch", ggscoord: `${p[1]}|${p[0]}`, ggsradius: 400, ggsnamespace: 6, ggslimit: 25,
-          prop: "imageinfo|coordinates", iiprop: "url|mime|size|extmetadata", iiurlwidth: 1024,
-          iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl|ObjectName", format: "json", formatversion: 2, origin: "*",
-        })}`);
+      const h = heading();
+      // A few spots 2 to 8 km out (ahead and to the sides when we know which
+      // way that is), so it isn't always the thing right next to the road;
+      // then everything around the car itself.
+      const spots = [0, 1, 2, 3].map(() => [offset(t.pos, h != null ? h + Math.random() * 240 - 120 : Math.random() * 360, 2000 + Math.random() * 6000), 2500]);
+      spots.push([t.pos, PHOTO_KM * 1000]);
+      for (const [p, radius] of spots) {
         if (trip !== t) return;
         const candidates = [];
-        for (const page of data.query?.pages || []) {
-          const info = page.imageinfo?.[0], at2 = page.coordinates?.[0];
-          if (!info || !at2 || info.mime !== "image/jpeg" || info.width < 800 || info.width < info.height * 0.9) continue;
-          if (SKIP_TITLE.test(page.title) || trip.usedPhotos.has(page.title)) continue;
-          const coord = [at2.lon, at2.lat], s = snap(route, coord, i);
-          if (s.d > 350 || s.time < trip.snap.time + 5 * 60) continue;
-          candidates.push({ page, info, coord, s });
+        for (const page of await commonsNear(p, radius)) {
+          const info = page.imageinfo?.[0], at = page.coordinates?.[0];
+          if (!info || !at || info.mime !== "image/jpeg" || info.width < 800 || info.width < info.height * 0.9) continue;
+          if (SKIP_TITLE.test(page.title) || t.usedPhotos.has(page.title)) continue;
+          // The name is the answer's punchline, so skip camera file names ("PXL 20211230 183451").
+          if (CAMERA_NAME.test(photoName(page.title)) || (photoName(page.title).match(/[A-Za-z]{3,}/g) || []).length < 2) continue;
+          const coord = [at.lon, at.lat], m = dist(t.pos, coord);
+          if (m < 300 || m > PHOTO_KM * 1000) continue;
+          candidates.push({ page, info, coord });
         }
+        if (trip !== t) return;
         if (!candidates.length) continue;
-        candidates.sort((a, b) => a.s.d - b.s.d);
-        const pick = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
-        trip.usedPhotos.add(pick.page.title);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        t.usedPhotos.add(pick.page.title);
         startRound(pick);
         return;
       }
-      resetPhotoCard("No photos of the road ahead yet. Trying again in a few minutes.");
-      trip.photoRetryAt = tripClock() + 4 * 60;
+      resetPhotoCard(`No photos from within ${far(PHOTO_KM)} of here. Looking again in a few minutes.`);
+      trip.photoRetryAt = tripClock() + 3 * 60;
     } catch {
       if (trip === t) { resetPhotoCard("Couldn’t reach Wikimedia Commons. Trying again shortly."); trip.photoRetryAt = tripClock() + 90; }
     } finally { t.photoSearching = false; }
   }
 
   function resetPhotoCard(status) {
-    $("photo-title").textContent = "When will we pass this spot?";
+    $("photo-title").textContent = "What’s near the car?";
     $("photoStatus").textContent = status;
-    $("photoBox").hidden = true; $("guessBox").hidden = true; $("photoReveal").hidden = true; $("nextPhoto").hidden = true;
+    $("photoBox").hidden = true; $("photoOpts").textContent = ""; $("skip").hidden = true;
+    $("photoReveal").hidden = true; $("nextPhoto").hidden = true;
   }
 
-  function startRound({ page, info, coord, s }) {
+  function startRound({ page, info, coord }) {
     const m = info.extmetadata || {};
-    trip.round = {
-      title: page.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""),
-      pageUrl: info.descriptionurl, coord, routeTime: s.time,
-      shownAt: tripClock(), guess: null, guessAt: null, passed: false,
+    const h = heading();
+    // Something very close swings past too quickly to ask which way it is.
+    const kind = h != null && dist(trip.pos, coord) > 600 ? "way" : "far";
+    const r = trip.round = {
+      title: photoName(page.title),
+      pageUrl: info.descriptionurl, coord, kind, h0: h, answered: false,
+      options: kind === "way" ? WAYS : farBands().map(([, label]) => label),
     };
-    $("photoStatus").textContent = "Somewhere along our route. Guess how many minutes until we drive past it.";
+    $("photo-title").textContent = kind === "way" ? "Which way is this from the car?" : "How far from the car is this?";
+    $("photoStatus").textContent = `Taken within ${far(PHOTO_KM)} of where we are right now.`;
     $("photoImg").src = info.thumburl || info.url;
     const credit = $("photoCredit"); credit.textContent = "";
     const author = textOf(m.Artist?.value) || "Unknown author";
@@ -1327,52 +1446,54 @@
     a.href = m.LicenseUrl?.value || info.descriptionurl;
     credit.append(a, " · Wikimedia Commons");
     $("photoBox").hidden = false;
-    $("guessBox").hidden = false; $("lock").disabled = false; $("skip").disabled = false;
-    $("guess").disabled = false;
-    $("guess").value = 15; $("guessOut").textContent = "15 min";
+    const box = $("photoOpts"); box.textContent = "";
+    r.options.forEach((text, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text;
+      b.addEventListener("click", () => answerPhoto(r, i));
+      box.append(b);
+    });
+    $("skip").hidden = false;
+    navigator.vibrate?.(60);
   }
 
-  function lockGuess() {
-    const r = trip?.round;
-    if (!r || r.passed || r.guess != null) return;
-    r.guess = +$("guess").value; r.guessAt = tripClock();
-    $("guess").disabled = true; $("lock").disabled = true; $("skip").disabled = true;
-    $("photoStatus").textContent = `Locked in: about ${r.guess} min. Keep an eye out the window.`;
+  function answerPhoto(r, i) {
+    if (!trip || trip.round !== r || r.answered) return;
+    r.answered = true;
+    const m = dist(trip.pos, r.coord), brg = bearing(trip.pos, r.coord), h = heading() ?? r.h0;
+    let ok, where;
+    if (r.kind === "way") {
+      // 0 is dead ahead, 90 is to the right. Near a diagonal, either side counts.
+      const rel = (brg - h + 360) % 360;
+      ok = [0, 1, 2, 3].map((k) => angle(rel, k * 90) <= 57);
+      const fore = ok[0] ? "ahead" : ok[2] ? "behind us" : "", side = ok[1] ? "on the right" : ok[3] ? "on the left" : "";
+      where = `${miles(m)} away, ${[fore, side].filter(Boolean).join(" ")}`;
+    } else {
+      const units = trip.imperial ? m / 1609.34 : m / 1000;
+      const band = farBands().findIndex(([max]) => units < max);
+      ok = [0, 1, 2, 3].map((k) => k === band);
+      where = `${miles(m)} away, to the ${COMPASS[Math.round(brg / 45) % 8]}`;
+    }
+    [...$("photoOpts").children].forEach((b, k) => { b.disabled = true; if (ok[k]) b.classList.add("right"); else if (k === i) b.classList.add("wrong"); });
+    trip.photos++;
+    if (ok[i]) { trip.correct++; addScore(10); }
+    $("skip").hidden = true;
+    const el = $("photoReveal"); el.hidden = false; el.className = "reveal big"; el.textContent = "";
+    const name = document.createElement("strong"); name.textContent = r.title;
+    el.append(`${react(ok[i])}${ok[i] ? " +10 points." : ""} It’s ${where}: `, name, ". ");
+    const link = document.createElement("a");
+    link.href = r.pageUrl; link.target = "_blank"; link.rel = "noreferrer"; link.textContent = "About this photo";
+    el.append(link);
+    $("photoStatus").textContent = "Look out the window.";
+    $("nextPhoto").hidden = false;
+    const t = trip;
+    setTimeout(() => { if (trip === t && t.round === r) nextPhoto(); }, 25000);
   }
 
   function cancelRound(why) {
     if (!trip) return;
     trip.round = null; trip.photoRetryAt = 0;
     resetPhotoCard(why);
-  }
-
-  function checkPhotoPassed() {
-    const r = trip.round;
-    if (!r || r.passed) return;
-    const close = dist(trip.pos, r.coord) < 120;
-    if (trip.snap.time < r.routeTime - 2 && !close) return;
-    r.passed = true;
-    navigator.vibrate?.([80, 60, 80]);
-    $("guessBox").hidden = true;
-    $("photo-title").textContent = "We’re passing it now!";
-    const el = $("photoReveal"); el.hidden = false; el.className = "reveal big"; el.textContent = "";
-    const name = document.createElement("strong"); name.textContent = r.title;
-    if (r.guess == null) {
-      el.append("Look out the window: ", name, ". Too late for a guess this time.");
-    } else {
-      const actual = (tripClock() - r.guessAt) / 60;
-      const off = Math.abs(actual - r.guess);
-      const pts = Math.round(100 * Math.max(0, 1 - off / Math.max(actual, 3)));
-      addScore(pts); trip.photos++;
-      el.append("Look out the window: ", name, `. You guessed ${r.guess} min; it took ${Math.max(1, Math.round(actual))} min. +${pts} points.`);
-    }
-    const link = document.createElement("a");
-    link.href = r.pageUrl; link.target = "_blank"; link.rel = "noreferrer"; link.textContent = " About this photo";
-    el.append(link);
-    $("photoStatus").textContent = "";
-    $("nextPhoto").hidden = false;
-    const t = trip;
-    setTimeout(() => { if (trip === t && t.round === r) nextPhoto(); }, trip.demo ? 15000 : 60000);
   }
 
   function nextPhoto() { if (!trip || trip.done) return; trip.round = null; trip.photoRetryAt = 0; tick(); }
@@ -1797,9 +1918,8 @@
   }
 
   // ── Wiring ──────────────────────────────────────────────────────────────
-  function updateStartButton() { $("start").disabled = !$("passenger").checked || !!trip; }
-  if (GAME === "trivia" || GAME === "photo" || GAME === "homes") {
-    $("passenger").addEventListener("change", updateStartButton);
+  function updateStartButton() { $("start").disabled = !!trip; }
+  if (GAME === "trivia" || GAME === "photo") {
     $("start").addEventListener("click", () => startTrip(false));
     $("demo").addEventListener("click", () => startTrip(true));
     $("end").addEventListener("click", endTrip);
@@ -1811,13 +1931,13 @@
     });
     renderHistory();
   }
-  if (GAME === "homes") $("nearbyMore").addEventListener("click", toggleNearbyList);
+  if (GAME === "trivia") {
+    $("nearbyMore").addEventListener("click", toggleNearbyList);
+    $("triviaNext").addEventListener("click", () => { if (trip?.currentQ) advanceTrivia(trip, trip.currentQ); });
+  }
   if (GAME === "photo") {
-    $("guess").addEventListener("input", () => { $("guessOut").textContent = `${$("guess").value} min`; });
-    $("lock").addEventListener("click", lockGuess);
-    $("skip").addEventListener("click", () => { if (trip?.round && trip.round.guess == null) cancelRound("Finding another photo…"); });
+    $("skip").addEventListener("click", () => { if (trip?.round && !trip.round.answered) cancelRound("Finding another photo…"); });
     $("nextPhoto").addEventListener("click", nextPhoto);
-    for (const id of ["from", "to"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("start").disabled) startTrip(false); });
   }
   if (GAME === "categories") {
     $("catLocal").addEventListener("click", () => openCat("local"));

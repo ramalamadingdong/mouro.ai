@@ -84,9 +84,6 @@
   .photo .credit { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; font-size: .72rem; color: rgba(255, 255, 255, .85);
     background: linear-gradient(transparent, rgba(0, 0, 0, .7)); }
   .photo .credit a { color: inherit; }
-  .guess { display: flex; flex-direction: column; gap: 8px; }
-  .guess output { font-family: var(--display); font-size: 2rem; font-weight: 600; text-align: center; color: var(--line); }
-  input[type=range] { width: 100%; accent-color: var(--line); height: 32px; }
   .reveal { padding: 12px 14px; border-radius: 14px; background: rgba(95, 208, 192, .12); border: 1px solid rgba(95, 208, 192, .35); }
   .reveal.big { font-size: 1.05rem; }
   .reveal strong { color: var(--teal); }

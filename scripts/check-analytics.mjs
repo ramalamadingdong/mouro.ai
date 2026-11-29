@@ -15,6 +15,7 @@ const TAG = 'https://mouro.ai/static/js/analytics.js';
 // Instant redirects: nobody sees them, and the page they forward to is tracked.
 const SKIP = new Set([
   'site/games/road-trip/index.html', // forwards old links to the road trip tabs
+  'site/games/road-trip/homes/index.html', // Home Price Guess is part of Town Trivia now
 ]);
 // site/projects/<id>/index.html are share addresses written by
 // scripts/render-share-cards.mjs that redirect straight to /projects/#<id>.
