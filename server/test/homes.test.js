@@ -53,6 +53,8 @@ test('a lookup calls RentCast once, keeps the homes, and then answers from disk'
     assert.match(t.state.calls[0].url, /latitude=39\.7500&longitude=-105\.2500&radius=\d+&status=Active&limit=500/);
     assert.equal(first.cells.length, 1);
     assert.equal(first.cells[0].homes.length, 2, 'land and price-less listings are dropped');
+    assert.equal(first.cells[0].asOf, '2026-01', 'the month it was looked up, never the day');
+    assert.ok(!JSON.stringify(first).includes('2026-01-01') && !('at' in first.cells[0]));
     assert.deepEqual(first.cells[0].homes[0].slice(6), ['singleFamily', '1 Main St', '80000', 'Testville', 'CO']);
     await t.homes.lookupCell([39.5, -105.5, 0.5], true);
     await t.make().lookupCell([39.5, -105.5, 0.5], true); // after a restart, too

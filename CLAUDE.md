@@ -60,7 +60,8 @@ are working in — those hold each project's non-negotiables.
   (Town Trivia also loads its state's home-value file from mouro.ai and asks
   `/rt/homes` for a square of the map the car is in (35 miles across, down
   to 8 in busy areas), so mouro.ai learns the state and that square, never
-  the position, and records neither
+  the position, answers with only the month a square was looked up, never
+  the day, and records neither
   with anything about who asked); if
   that changes (e.g. a mouro.ai lookup service), update the notes, never log
   or store positions where anyone else could read them, and keep them out of

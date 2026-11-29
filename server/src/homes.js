@@ -29,7 +29,9 @@
 //     as a full budget.
 // Raise MAX_CALLS only together with the RentCast plan.
 //
-// PRIVACY: a square is not a position (the smallest is about 8 by 7 miles,
+// PRIVACY: an answer only ever says the MONTH it was looked up, never the
+// day: anyone can ask for any square, and the day a square first appeared
+// would say when somebody was there. A square is not a position (the smallest is about 8 by 7 miles,
 // and only in busy areas), and nothing here records who asked.
 // The log line says how many calls are used, not where. See CLAUDE.md, "No
 // user may ever see another user's location".
@@ -182,7 +184,7 @@ export function createHomes({ dataDir, log = () => {}, now = Date.now, call = re
       const near = cached([cell[0] + dLat, cell[1] + dLng, size]);
       if (near) cells.push(near);
     }
-    return { cols: ['lat', 'lng', 'price', 'beds', 'baths', 'sqft', 'type', 'address', 'zip', 'city', 'state'], cells: cells.map(({ cell: c, size: s, asOf, more, homes }) => ({ cell: c, size: s, asOf, more: !!more, homes })) };
+    return { cols: ['lat', 'lng', 'price', 'beds', 'baths', 'sqft', 'type', 'address', 'zip', 'city', 'state'], cells: cells.map(({ cell: c, size: s, at, more, homes }) => ({ cell: c, size: s, asOf: new Date(at).toISOString().slice(0, 7), more: !!more, homes })) };
   }
 
   return {
