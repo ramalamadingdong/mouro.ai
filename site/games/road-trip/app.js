@@ -8,8 +8,8 @@
 // into localStorage (past games keep a date and a score) or to mouro.ai.
 // Town Trivia loads its state's file of home values from mouro.ai
 // (homes/data/values/CO.json), which tells mouro.ai the state, never the
-// position, and keeps nothing about it; its question pack and the homes for
-// sale are files it loads whole, whatever the position. The
+// position, and keeps nothing about it; the homes for sale are a file it
+// loads whole, whatever the position. The
 // only thing that uses our realtime server is Categories (car screen +
 // remotes), whose room holds the word game alone: letter, category, timer,
 // names, scores. The rules in games/road-trip/ reject any other field. Never
@@ -180,7 +180,7 @@
         pos: from, snap: route ? snap(route, from) : null, heading: null, headFrom: null, headingAt: 0,
         // Town Trivia is the trivia and the home prices in one game.
         imperial: false, trivia: GAME === "trivia", homes: GAME === "trivia", photo: GAME === "photo", state: null,
-        packUsed: new Set(), lastPriced: null, lastLine: "",
+        jokesUsed: new Set(), kindsAt: {}, townQid: null, lastPriced: null, lastLine: "",
         town: undefined, county: undefined, queue: [], showing: null, triviaTypes: [], seenPlaces: new Set(), places: 0,
         round: null, usedPhotos: new Set(), photoSearching: false, photoRetryAt: 0,
         lastPoll: 0, lastPollPos: null, polling: false, timers: [], watch: null, done: false,
@@ -357,6 +357,7 @@
       const newTown = town && town !== trip.town;
       if (newTown || newCounty) trip.places += (newTown ? 1 : 0) + (newCounty ? 1 : 0);
       trip.town = town; trip.county = county;
+      if (newTown) trip.townQid = townQid;
       renderWhere();
       if (newCounty) {
         const c = await reverse(here, 8);
@@ -371,7 +372,7 @@
       // A quiet stretch with no new town: more about this town if there is
       // more, otherwise a town nearby.
       const quiet = tripClock() - (t.lastAsked ?? 0) > 4 * 60;
-      if (quiet && !t.queue.length && !t.showing && !(await moreAbout(t))) queueNearby();
+      if (quiet && !t.queue.length && !t.showing && !moreAbout(t)) queueNearby();
     } catch { /* offline for a moment: the next fix tries again */ }
     finally { t.polling = false; }
   }
@@ -471,40 +472,83 @@
     }
   }
 
-  // ── The hand-written questions ──────────────────────────────────────────
-  // trivia/pack.json: questions written for the towns on the roads this game
-  // gets driven on, each checked against Wikipedia (scripts/check-trivia-pack.mjs).
-  // A town in the pack is asked from it; any other town falls back to the
-  // questions built from Wikidata below. Nothing about which were asked is
-  // saved: that would be a list of places on the phone.
-  let packFile;
-  function loadPack() {
-    packFile ??= fetch("/games/road-trip/trivia/pack.json").then((r) => (r.ok ? r.json() : null)).catch(() => { packFile = undefined; return null; });
-    return packFile;
+  // ── Making any town's question funny ────────────────────────────────────
+  // Nothing here is written for a particular town: the same jokes work
+  // anywhere. Each question built from Wikidata gets one silly wrong answer
+  // (DECOY) and a line after the reveal (QUIP), picked by the kind of
+  // question; {p} is the town. A joke is used once a trip, so they don't wear
+  // out, and when a kind's jokes run out its questions go back to plain.
+  const DECOY = {
+    population: ["Twelve, and they all know each other", "Nobody is sure. They keep moving", "It depends whether you count the cows", "Everyone you saw at the gas station, plus two"],
+    elevation: ["High enough to ruin a cake recipe", "Sea level, if the sea were very lost", "Higher than it looks from the car"],
+    area: ["About one long walk", "Smaller than its parking lots suggest", "Three stoplights by two stoplights"],
+    born: ["Nobody. Everyone here moved from somewhere else", "A very famous dog", "The person who invented the rest stop"],
+    filmed: ["{p}: The Movie (straight to video)", "A car commercial, probably", "Every scene where someone says “we’re not lost”"],
+    twin: ["Atlantis", "Another {p}, to save on signs", "The Moon, pending paperwork"],
+    event: ["The Great Parking Dispute", "The day the only stoplight turned green", "The first annual argument about the name"],
+    landmark: ["The world’s most photographed gas station", "A bench with a truly excellent view", "The World’s Largest Something"],
+    building: ["A very ambitious shed", "The town’s first, and last, skyscraper", "A bank that became a brewery, naturally"],
+    namesake: ["A man named {p}, presumably", "A typo that nobody fixed", "The founder’s horse"],
+    near: ["Narnia", "The middle of nowhere, officially", "That place we passed an hour ago"],
+    county: ["Its own county, out of spite", "No county would take it", "Whichever one has lower taxes"],
+    story: ["The mayor lost a footrace to a goat, and the goat got the job", "The whole town moved one mile east to settle a bet", "Residents voted to secede over a parking ticket"],
+    truth: ["It has more roundabouts than residents", "It is legally a very large village", "Its official bird is the plastic flamingo"],
+    nickname: ["The town with the nice gas station", "Whichever one we just passed", "All of them. The nickname gets passed around"],
+  };
+  const QUIP = {
+    born: ["They left, as famous people tend to.", "The welcome sign probably mentions it. Twice.", "Somewhere in town there’s a plaque nobody reads."],
+    filmed: ["The town has been dining out on it ever since.", "Somewhere here there’s a diner with a signed photo on the wall.", "Locals will still tell you where the catering truck parked."],
+    twin: ["Sister cities: the pen pals of geography.", "The two mayors have almost certainly swapped a plaque.", "Nobody in either town could find the other on a map."],
+    event: ["There is almost certainly a plaque.", "The locals have an opinion about it. Don’t ask unless you have time."],
+    landmark: ["Worth a look, if it’s on your side of the car.", "Whoever is driving doesn’t get to look."],
+    building: ["Somebody’s grandparents probably got married there.", "It has been at least three other things since."],
+    namesake: ["Towns get named after somebody, and usually it’s a man with a beard.", "Good luck getting a town named after you these days."],
+    near: ["Close enough to wave at.", "They probably share a rivalry and a high school football schedule."],
+    county: ["County lines: where the road suddenly gets better or worse.", "The county seat gets the courthouse and the good diner."],
+    nickname: ["Every town has a nickname. Most of them picked it themselves."],
+  };
+  function joke(pool, place) {
+    const left = (pool || []).filter((x) => !trip.jokesUsed.has(x));
+    if (!left.length) return "";
+    const pick = left[Math.floor(Math.random() * left.length)];
+    trip.jokesUsed.add(pick);
+    return pick.replaceAll("{p}", place);
   }
-  async function packLeft(name, state, t = trip) {
-    if (!name || !state) return [];
-    const pack = await loadPack();
-    return (pack?.towns?.[`${plainTown(name)}, ${state}`] || []).filter((q) => !t.packUsed.has(q.q));
+  // Swap one wrong answer for a silly one, and add a line for after the reveal.
+  function funnyUp(q, kind, place) {
+    const decoy = joke(DECOY[kind], place);
+    if (decoy && q.options?.length === 4) {
+      const wrong = [0, 1, 2, 3].filter((i) => i !== q.answer);
+      q.options = q.options.slice();
+      q.options[wrong[Math.floor(Math.random() * wrong.length)]] = decoy;
+    }
+    q.punch ??= joke(QUIP[kind], place);
+    return q;
   }
-  async function packQuestion(item) {
-    if (item.kind !== "town") return null;
-    const left = await packLeft(item.name, item.state);
-    if (!left.length) return null;
-    const p = left[Math.floor(Math.random() * left.length)];
-    trip.packUsed.add(p.q);
-    trip.triviaTypes.push("pack");
-    return {
-      ...choices(p.a[0], p.a.slice(1)), question: p.q, punch: p.after, questionKind: "pack", kind: "town",
-      title: plainTown(item.name), firstFix: item.firstFix, nearby: item.nearby, more: item.more,
-      link: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, "_"))}`,
-    };
-  }
-  // On a quiet stretch: another question about the town we're still in.
-  async function moreAbout(t) {
-    const left = await packLeft(t.town, t.state, t);
-    if (trip !== t || !left.length) return false;
-    enqueue({ kind: "town", name: t.town, ask: "trivia", more: true, key: `more:${t.town}:${left.length}` });
+  // Lines worked out from the number itself, for the number questions.
+  const NUMBER_QUIP = {
+    population(n) {
+      if (n < 1500) return "You could meet all of them before lunch.";
+      const miles = Math.round(n * 1.5 / 1609.34);
+      return n > 60000 && Math.random() < 0.5
+        ? `That’s about ${(n / 65000).toFixed(1)} sold-out football stadiums.`
+        : `If they all held hands along the highway, the line would run about ${nf(Math.max(1, miles))} miles.`;
+    },
+    elevation(metres) {
+      const ft = metres / 0.3048;
+      return ft >= 2500 ? `Water boils at about ${Math.round(212 - ft / 500)}°F up here instead of 212°F, so pasta takes a little longer.` : "Low enough that nobody gets to blame the altitude.";
+    },
+    area(km2) { return `That’s about ${nf(Math.round(km2 * 247.1 / 1.32))} football fields, if anyone offers to mow it.`; },
+  };
+
+  // On a quiet stretch: another question about the town we're still in, of a
+  // kind it hasn't had yet. Three a town at most.
+  function moreAbout(t) {
+    const used = t.kindsAt[t.townQid];
+    if (!t.town || !t.townQid || !used || used.size >= 3) return false;
+    const key = `more:${t.townQid}:${used.size}`;
+    if (t.seenPlaces.has(key)) return false;
+    enqueue({ kind: "town", name: t.town, qid: t.townQid, ask: "trivia", more: true, key });
     return true;
   }
 
@@ -554,8 +598,6 @@
   const nf = (n) => n.toLocaleString("en-US");
 
   async function buildTrivia(item) {
-    const packed = await packQuestion(item);
-    if (packed || item.more) return packed;
     if (!item.qid) return null;
     const ents = await entities([item.qid], "claims|sitelinks|labels");
     const e = ents[item.qid];
@@ -566,7 +608,7 @@
 
     const pop = bestClaim(c, "P1082");
     if (pop && +pop.amount >= 50) kinds.push(["population", () => ({
-      question: `About how many people live in ${label}?`,
+      question: `About how many people live in ${label}?`, punch: NUMBER_QUIP.population(+pop.amount),
       ...numberChoices(+pop.amount, [0.2, 0.35, 0.55, 1.9, 3, 4.5], (n) => nf(n)),
     })]);
 
@@ -575,7 +617,7 @@
       const metres = elev.unit?.endsWith("Q3710") ? +elev.amount * 0.3048 : +elev.amount;
       const imperial = trip.imperial, v = imperial ? metres / 0.3048 : metres;
       if (v >= (imperial ? 300 : 100)) kinds.push(["elevation", () => ({
-        question: `How high above sea level is ${label}?`,
+        question: `How high above sea level is ${label}?`, punch: NUMBER_QUIP.elevation(metres),
         ...numberChoices(v, [0.3, 0.5, 0.7, 1.5, 2, 2.8], (n) => `${nf(n)} ${imperial ? "ft" : "m"}`),
       })]);
     }
@@ -585,7 +627,7 @@
       const km2 = area.unit?.endsWith("Q232291") ? +area.amount * 2.58999 : area.unit?.endsWith("Q712226") ? +area.amount : NaN;
       const imperial = trip.imperial, v = imperial ? km2 / 2.58999 : km2;
       if (v >= 1) kinds.push(["area", () => ({
-        question: `How much land does ${label} cover?`,
+        question: `How much land does ${label} cover?`, punch: NUMBER_QUIP.area(km2),
         ...numberChoices(v, [0.25, 0.4, 0.6, 1.7, 2.5, 4], (n) => `${nf(n)} ${imperial ? "sq mi" : "km²"}`),
       })]);
     }
@@ -612,7 +654,9 @@
     const last = trip.triviaTypes[trip.triviaTypes.length - 1];
     const rank = ([k]) => asked(k) * 10 + (PRIME.includes(k) ? 0 : 1) + (k === last ? 100 : 0) + Math.random();
     const varied = exciting.filter(([k]) => k !== "known").map((x) => [rank(x), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-    const pick = [...known, ...varied, ...fresh(numbers)];
+    // A second or third question about the same town is never of a kind it has had.
+    const usedHere = (trip.kindsAt[item.qid] ??= new Set());
+    const pick = [...known, ...varied, ...fresh(numbers)].filter(([k]) => !usedHere.has(k));
     if (!pick.length) return null;
     let q = null, kind = null;
     for (const [k, make] of pick.slice(0, 10)) {
@@ -621,6 +665,8 @@
     }
     if (!q) return null;
     trip.triviaTypes.push(kind);
+    usedHere.add(kind);
+    funnyUp(q, kind, label.split(",")[0]);
 
     const link = q.storyLink || (title ? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}` : "");
     // Never repeat the sentence the question was built from; a story question's fact is the story.
@@ -634,7 +680,7 @@
         } catch { /* the question still works without the fact */ }
       }
     }
-    return { ...q, title: label, kind: item.kind, questionKind: kind, fact, lately, link, firstFix: item.firstFix, nearby: item.nearby };
+    return { ...q, title: label, kind: item.kind, questionKind: kind, fact, lately, link, firstFix: item.firstFix, nearby: item.nearby, more: item.more };
   }
 
   // ── Exciting trivia from Wikidata's query service ──────────────────────
@@ -1135,11 +1181,10 @@
     const right = i === q.answer;
     trip.answered++;
     if (right) { trip.correct++; addScore(10); }
-    // A hand-written question has its own punchline; the others say what the
-    // answer was and add a fact from Wikipedia.
-    const why = q.detail || (q.punch ? (right ? "" : `It was: ${q.options[q.answer]}.`) : `It’s ${q.options[q.answer]}.`);
+    const why = q.detail || `It’s ${q.options[q.answer]}.`;
     $("triviaResult").textContent = [react(right), right ? "+10 points." : "", why].filter(Boolean).join(" ");
-    const fact = q.punch || (q.fact ? `Did you know? ${q.fact}` : "");
+    // The joke for this kind of question, then a fact from Wikipedia.
+    const fact = [q.punch, q.fact ? `Did you know? ${q.fact}` : ""].filter(Boolean).join(" ");
     $("triviaFact").textContent = fact;
     $("triviaFact").hidden = !fact;
     $("triviaLately").textContent = q.lately ? `Lately: ${q.lately}` : "";

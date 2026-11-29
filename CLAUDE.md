@@ -48,8 +48,10 @@ are working in — those hold each project's non-negotiables.
   links (Town Trivia took over Home Price Guess; its data is still in
   `homes/data/`). The games never ask for a destination or a passenger
   tick-box: they work only from what is within a few miles of the car.
-  Town Trivia's hand-written questions are in `trivia/pack.json`; run
-  `node scripts/check-trivia-pack.mjs` after editing it.
+  Town Trivia has no content written for particular towns (the owner's
+  rule: that "makes the game specific"): questions come from Wikidata and
+  Wikipedia for any town, and the jokes in `app.js` (`DECOY`, `QUIP`) are
+  general ones keyed by the kind of question.
 - **No user may ever see another user's location.** That is the rule (the
   owner's words: "I don't mind it sent to mouro.ai, I just don't want a
   different user to see a different person's location"). Today the road trip
