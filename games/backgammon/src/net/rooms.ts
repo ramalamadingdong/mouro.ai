@@ -19,7 +19,9 @@
  *             so the opponent can watch it take shape. `v` is the state version
  *             it was staged against (a draft for any other version is stale and
  *             ignored — nothing ever has to clear it); `s` is the steps, packed
- *             as "from:to,from:to" in the stager's own frame. Cosmetic only: a
+ *             as "from:to,from:to" in the stager's own frame; `p` is the point
+ *             they have a checker picked up from (-1 for none), so the watcher
+ *             sees where they are thinking of moving. Cosmetic only: a
  *             turn still counts only when it is committed through `state`.
  *
  * Separate archive (bgMatches/<matchId>), OUTSIDE bgRooms/ so it survives the
@@ -66,6 +68,8 @@ export interface EmoteEntry {
 export interface DraftEntry {
   v: number;
   s: string;
+  /** The point a checker is picked up from right now (stager's frame), -1 for none. */
+  p?: number;
 }
 
 export interface RoomSnapshot {
@@ -409,11 +413,20 @@ export async function sendEmote(code: string, emoji: string): Promise<void> {
  * move as they are tried rather than all at once on commit. Fire-and-forget:
  * if it fails the opponent simply sees the turn when it is committed, as before.
  */
-export async function publishDraft(code: string, version: number, steps: Step[]): Promise<void> {
+export async function publishDraft(
+  code: string,
+  version: number,
+  steps: Step[],
+  selected: number | null,
+): Promise<void> {
   const uid = getCurrentUid();
   if (!uid) return;
   try {
-    await set(ref(db, `bgRooms/${code}/draft/${uid}`), { v: version, s: packSteps(steps) });
+    await set(ref(db, `bgRooms/${code}/draft/${uid}`), {
+      v: version,
+      s: packSteps(steps),
+      p: selected ?? -1,
+    });
   } catch {
     // permission denied / offline — cosmetic, ignore.
   }
