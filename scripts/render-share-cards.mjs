@@ -218,6 +218,15 @@ const games = [
     icon: 'games/tabby-eights/public/icons/icon-512.png',
   },
   {
+    name: 'tall-tails',
+    title: 'Tall Tails',
+    text: 'Shake two dice under the cup and tell the truth, or a tall tale. Play friends online, or the computer cats.',
+    tags: ['2–4 players', 'Online', 'vs computer cats'],
+    path: 'mouro.ai/tall-tails',
+    a: '#2f7a64', b: '#133a30', ink: '#ffc58a',
+    icon: 'games/tall-tails/public/icons/icon-512.png',
+  },
+  {
     name: 'yahtzee',
     title: 'Yahtzee',
     text: 'Five dice, thirteen boxes. Up to four players on their own phones, or pass one around.',
