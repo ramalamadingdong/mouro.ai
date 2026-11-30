@@ -47,6 +47,7 @@ before(async () => {
       { name: 'dots', rules: rules('games/dots/database.rules.json'), reap: ['rooms'] },
       { name: 'pawprints', rules: rules('games/pawprints/database.rules.json'), reap: ['rooms'] },
       { name: 'tabby-eights', rules: rules('games/tabby-eights/database.rules.json'), reap: ['rooms'] },
+      { name: 'tall-tails', rules: rules('games/tall-tails/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
     ],
@@ -884,6 +885,138 @@ describe('tabby-eights rules', () => {
     const outsider = await player('tabby-eights');
     await denied(set(state(outsider), eightState(uids, { version: 2, toAct: 2, by: outsider.uid, kind: 'away' })));
     await set(state(b), eightState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'away' }));
+  });
+});
+
+describe('tall-tails rules', () => {
+  // A structurally valid GameState for `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the dice are arbitrary.
+  const tailState = (uids, { version, toAct = null, by, kind, phase, lives = 3, left = [], extra = {} }) => ({
+    version,
+    config: { lives },
+    players: uids.map((uid, i) => ({ uid, name: `P${i}`, isHuman: true, sitOut: false, lives: left[i] ?? lives })),
+    phase: phase ?? (toAct === null ? 'gameover' : 'roll'),
+    starter: 0,
+    round: 1,
+    gameNo: 1,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat: 0, ...(kind === 'claim' ? { value: '43' } : {}) },
+    ...extra,
+  });
+
+  async function room(code, seats = 3) {
+    const players = [];
+    for (let i = 0; i < seats; i++) players.push(await player('tall-tails'));
+    const [host] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    for (const p of players.slice(1)) {
+      await update(ref(p.db, `rooms/${code}`), { [`seats/${p.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    }
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { players, uids, state };
+  }
+
+  test('create and join: a waiting room is readable, a playing one only by its members', async () => {
+    const { players: [host, guest], uids, state } = await room('TTZ22', 2);
+    const stranger = await player('tall-tails');
+    assert.equal((await get(ref(stranger.db, 'rooms/TTZ22/meta/status'))).val(), 'waiting');
+    await set(state(host), tailState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await update(ref(host.db, 'rooms/TTZ22/meta'), { status: 'playing', updatedAt: serverTimestamp() });
+    await denied(get(ref(stranger.db, 'rooms/TTZ22')));
+    await denied(set(ref(stranger.db, `rooms/TTZ22/seats/${stranger.uid}`), `${Date.now()}|Late`));
+    assert.equal((await get(ref(guest.db, 'rooms/TTZ22/state/turnUid'))).val(), host.uid);
+  });
+
+  test('only the host writes the first state, and it must be a start', async () => {
+    const { players: [host, guest], uids, state } = await room('TTZ33', 2);
+    await denied(set(state(guest), tailState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), tailState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'roll' })));
+    await denied(set(state(host), tailState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), tailState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', lives: 10 })));
+    await set(state(host), tailState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+  });
+
+  test('a round: only the player on turn shakes, claims, believes or lifts; every field is bounded', async () => {
+    const { players: [host, a, b], uids, state } = await room('TTZ44');
+    await set(state(host), tailState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    // a shakes: the turn stays with a, the phase becomes claim.
+    const shaken = (over = {}) =>
+      tailState(uids, { version: 2, toAct: 1, by: a.uid, kind: 'roll', phase: 'claim', extra: { cup: '31' }, ...over });
+    await denied(set(state(b), shaken({ by: b.uid })));
+    await denied(set(state(host), shaken({ by: host.uid })));
+    await denied(set(state(a), shaken({ toAct: 2 })));
+    await denied(set(state(a), shaken({ phase: 'respond' })));
+    await denied(set(state(a), shaken({ extra: { cup: '12' } })));
+    await denied(set(state(a), shaken({ extra: { cup: '77' } })));
+    await denied(set(state(a), { ...shaken(), junk: 1 }));
+    await denied(set(state(a), shaken({ version: 1 })));
+    await denied(set(state(a), { ...shaken(), turnUid: b.uid }));
+    await set(state(a), shaken());
+    // a claims: the turn passes to b.
+    const said = (over = {}) =>
+      tailState(uids, {
+        version: 3, toAct: 2, by: a.uid, kind: 'claim', phase: 'respond',
+        extra: { cup: '31', claim: '43', claimBy: 1, said: '143' }, ...over,
+      });
+    await denied(set(state(a), said({ extra: { cup: '31', claim: '43', claimBy: 1, said: '1431'.repeat(20) } })));
+    await denied(set(state(a), said({ extra: { cup: '31', claim: '43', claimBy: 4, said: '143' } })));
+    await denied(set(state(a), said({ phase: 'peek' })));
+    // Lives never go up mid-game, and the table and the lives setting are fixed.
+    await denied(set(state(a), said({ left: [3, 4, 3] })));
+    await denied(set(state(a), said({ lives: 6 })));
+    await denied(set(state(a), { ...said(), players: said().players.map((p, i) => (i === 2 ? { ...p, uid: a.uid } : p)) }));
+    await set(state(a), said());
+    await denied(set(ref(b.db, 'rooms/TTZ44/state/claim'), '21'));
+    await denied(set(ref(b.db, 'rooms/TTZ44/state/version'), 99));
+    // b lifts the cup: a fibbed, a loses a life and starts the next round.
+    const lifted = tailState(uids, {
+      version: 4, toAct: 1, by: b.uid, kind: 'doubt', left: [3, 2, 3],
+      extra: { reveal: { kind: 'doubt', cup: '31', claim: '43', claimer: 1, by: 2, loser: 1, lost: 1 } },
+    });
+    await denied(set(state(a), { ...lifted, lastMove: { by: a.uid, kind: 'doubt', seat: 2 } }));
+    await denied(set(state(b), { ...lifted, reveal: { ...lifted.reveal, lost: 3 } }));
+    await denied(set(state(b), { ...lifted, reveal: { ...lifted.reveal, kind: 'peek' } }));
+    await set(state(b), lifted);
+    const outsider = await player('tall-tails');
+    await denied(set(state(outsider), tailState(uids, { version: 5, toAct: 1, by: outsider.uid, kind: 'roll', phase: 'claim' })));
+  });
+
+  test('after the game, only a rematch, by a seated player, puts lives back', async () => {
+    const { players: [host, a, b], uids, state } = await room('TTZ55');
+    await set(state(host), tailState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', lives: 1 }));
+    await set(state(host), tailState(uids, { version: 2, toAct: 0, by: host.uid, kind: 'roll', phase: 'claim', lives: 1, extra: { cup: '65' } }));
+    await set(
+      state(host),
+      tailState(uids, { version: 3, toAct: 1, by: host.uid, kind: 'claim', phase: 'respond', lives: 1, extra: { cup: '65', claim: '65', claimBy: 0, said: '065' } }),
+    );
+    await set(state(a), tailState(uids, { version: 4, by: a.uid, kind: 'doubt', lives: 1, left: [1, 0, 0] }));
+    await denied(set(state(b), tailState(uids, { version: 5, toAct: 1, by: b.uid, kind: 'roll', lives: 1 })));
+    await denied(set(state(b), tailState(uids, { version: 5, toAct: 1, by: b.uid, kind: 'start', lives: 1 })));
+    await remove(ref(a.db, `rooms/TTZ55/seats/${a.uid}`));
+    await denied(set(state(a), tailState(uids, { version: 5, toAct: 1, by: a.uid, kind: 'rematch', lives: 1 })));
+    await denied(set(state(b), tailState(uids, { version: 4, toAct: 1, by: b.uid, kind: 'rematch', lives: 1 })));
+    await set(state(b), tailState(uids, { version: 5, toAct: 1, by: b.uid, kind: 'rematch', lives: 1 }));
+  });
+
+  test('away: another player may take the turn of the one on turn only while their presence is gone', async () => {
+    const { players: [host, a, b], uids, state } = await room('TTZ66');
+    await set(state(host), tailState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const presence = ref(a.db, `rooms/TTZ66/presence/${a.uid}`);
+    const away = (by) =>
+      tailState(uids, { version: 2, toAct: 2, by, kind: 'away', phase: 'respond', extra: { cup: '52', claim: '52', claimBy: 1, said: '152' } });
+    await set(presence, serverTimestamp());
+    await denied(set(state(b), away(b.uid)));
+    await remove(presence);
+    await denied(set(state(b), { ...away(b.uid), lastMove: { by: b.uid, kind: 'claim', seat: 1, value: '52' } }));
+    await denied(set(state(a), away(a.uid)));
+    const outsider = await player('tall-tails');
+    await denied(set(state(outsider), away(outsider.uid)));
+    await set(state(b), away(b.uid));
   });
 });
 

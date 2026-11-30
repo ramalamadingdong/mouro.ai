@@ -1,0 +1,92 @@
+/* Dice, the cup and lives. */
+
+.die {
+  display: block;
+  flex: none;
+}
+
+.die--sm { width: 1.1rem; height: 1.1rem; }
+.die--md { width: 2.6rem; height: 2.6rem; }
+.die--lg { width: 3.6rem; height: 3.6rem; }
+
+.die__face {
+  fill: var(--die);
+  stroke: var(--die-edge);
+  stroke-width: 2;
+}
+
+.die__pip {
+  fill: var(--die-ink);
+}
+
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pair--sm { gap: 2px; }
+
+/* The two whisker pips: the best roll gets a rose pip ink. */
+.pair[data-whiskers='true'] .die__pip {
+  fill: var(--die-whiskers);
+}
+
+.claim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.cup {
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.25));
+}
+
+.cup__body { fill: var(--cup); stroke: var(--cup-edge); stroke-width: 3; stroke-linejoin: round; }
+.cup__ear { fill: var(--cup); stroke: var(--cup-edge); stroke-width: 3; stroke-linejoin: round; }
+.cup__ear-in { fill: var(--cup-pink); }
+.cup__rim { fill: none; stroke: var(--cup-edge); stroke-width: 4; stroke-linecap: round; }
+.cup__stripe path { fill: none; stroke: var(--cup-stripe); stroke-width: 4.5; stroke-linecap: round; }
+.cup__face { fill: var(--cup-edge); }
+.cup__whisker path { fill: none; stroke: var(--cup-edge); stroke-width: 1.8; stroke-linecap: round; }
+
+.cup[data-shaking='true'] {
+  animation: cup-shake 0.7s var(--ease) 1;
+}
+
+@keyframes cup-shake {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-9deg) translateX(-4px); }
+  35% { transform: rotate(8deg) translateX(4px); }
+  55% { transform: rotate(-6deg) translateX(-3px); }
+  75% { transform: rotate(4deg) translateX(2px); }
+}
+
+.lives {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  max-width: 100%;
+}
+
+.paw {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: var(--ink, var(--text-muted));
+}
+
+.paw[data-lost='true'] {
+  fill: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cup[data-shaking='true'] {
+    animation: none;
+  }
+}

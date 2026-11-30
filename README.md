@@ -19,6 +19,7 @@ the games hub; earlier ones stay live at their own URL.
 | [`games/dots/`](games/dots/) | 2–4 player Dots and Boxes online, or solo against computer cats (Vite PWA) | `/dots/` |
 | [`games/pawprints/`](games/pawprints/) | Pawprints — weekly cat game, added Nov 15, 2026: 2–4 player five-in-a-row on a quilt online, or solo against computer cats (Vite PWA) | `/pawprints/` |
 | [`games/tabby-eights/`](games/tabby-eights/) | Tabby Eights — weekly cat game, added Nov 23, 2026: 2–4 player crazy eights with cat suits online, or solo against computer cats (Vite PWA) | `/tabby-eights/` |
+| [`games/tall-tails/`](games/tall-tails/) | Tall Tails — weekly cat game, added Nov 30, 2026: 2–4 player two-dice bluffing game (say what's under the cup, or a tall tale) online, or solo against computer cats (Vite PWA) | `/tall-tails/` |
 | [`server/`](server/) | Realtime server: WebSocket + SQLite, enforces each game's rules | `/rt` |
 | [`packages/realtime/`](packages/realtime/) | `@mouro/realtime`, the client the games use | — |
 | [`infra/`](infra/) | Caddyfile, systemd unit, VPS provisioning, deploy activation | — |
