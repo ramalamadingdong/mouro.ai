@@ -1,0 +1,125 @@
+/* The cards and the grid they lie in. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(4px, 1.6vw, 10px);
+  /* As wide as the table allows, but never so tall that the bottom row falls
+     off a phone screen: the width follows the height left after the header. */
+  width: min(100%, calc((100svh - 17rem) * var(--cols) / var(--rows) * 0.8));
+  min-width: min(100%, 15rem);
+  margin: 0 auto;
+}
+
+.grid__cell {
+  aspect-ratio: 4 / 5;
+}
+
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  perspective: 600px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card__inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.card[data-face='up'] .card__inner {
+  transform: rotateY(180deg);
+}
+
+.card__back,
+.card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: clamp(5px, 1.5vw, 10px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
+}
+
+.card__back {
+  border: 2px solid var(--card-back-edge);
+}
+
+.card__face {
+  transform: rotateY(180deg);
+  background: var(--card-face);
+  border: 2px solid var(--card-face-edge);
+}
+
+.back {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pic {
+  width: 78%;
+  height: 78%;
+}
+
+/* A face-down card you can turn lifts a little under the finger. */
+.card:not(:disabled):hover .card__back,
+.card:not(:disabled):focus-visible .card__back {
+  box-shadow:
+    0 0 0 3px var(--accent-bright),
+    0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+.card:focus-visible {
+  outline: none;
+}
+
+/* Taken: the face stays up, framed in the taker's colour, a little faded. */
+.card[data-taken='true'] .card__face {
+  border: 3px solid var(--ink);
+  opacity: 0.55;
+}
+
+.card[data-fresh='true'] .card__face {
+  opacity: 1;
+  animation: card-pop var(--dur-slow) var(--ease);
+}
+
+/* The last miss, about to go face down again. */
+.card[data-miss='true'] .card__face {
+  border-color: var(--bad);
+  border-style: dashed;
+  border-width: 3px;
+}
+
+@keyframes card-pop {
+  50% {
+    transform: rotateY(180deg) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__inner {
+    transition: none;
+  }
+  .card[data-fresh='true'] .card__face {
+    animation: none;
+  }
+}

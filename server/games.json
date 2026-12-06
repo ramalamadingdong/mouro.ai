@@ -8,6 +8,7 @@
   { "name": "pawprints", "rules": "games/pawprints/database.rules.json", "reap": ["rooms"] },
   { "name": "tabby-eights", "rules": "games/tabby-eights/database.rules.json", "reap": ["rooms"] },
   { "name": "tall-tails", "rules": "games/tall-tails/database.rules.json", "reap": ["rooms"] },
+  { "name": "purr-pairs", "rules": "games/purr-pairs/database.rules.json", "reap": ["rooms"] },
   { "name": "mahjong", "rules": "games/mahjong/database.rules.json", "reap": ["rooms"] },
   { "name": "road-trip", "rules": "games/road-trip/database.rules.json", "reap": ["rooms"] }
 ]

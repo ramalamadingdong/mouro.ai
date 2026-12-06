@@ -11,6 +11,7 @@
 #   /pawprints/        Pawprints SPA (Vite)         /srv/mouro.ai/pawprints
 #   /tabby-eights/     Tabby Eights SPA (Vite)      /srv/mouro.ai/tabby-eights
 #   /tall-tails/       Tall Tails SPA (Vite)        /srv/mouro.ai/tall-tails
+#   /purr-pairs/       Purr Pairs SPA (Vite)        /srv/mouro.ai/purr-pairs
 #   /mahjong/          Mahjong SPA (Vite)           /srv/mouro.ai/mahjong
 #   /rt                realtime server (WebSocket)  127.0.0.1:8787
 #   /stats/            analytics (Umami)            127.0.0.1:3100
@@ -42,7 +43,7 @@ www.mouro.ai {
 	}
 
 	# Content-hashed build output can be cached forever.
-	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|mahjong)/assets/
+	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)/assets/
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	# ── analytics (Umami, set up by infra/umami-setup.sh) ───────────────────
@@ -130,6 +131,12 @@ www.mouro.ai {
 	redir /tall-tails /tall-tails/ permanent
 	handle /tall-tails/* {
 		try_files {path} /tall-tails/index.html
+		file_server
+	}
+
+	redir /purr-pairs /purr-pairs/ permanent
+	handle /purr-pairs/* {
+		try_files {path} /purr-pairs/index.html
 		file_server
 	}
 

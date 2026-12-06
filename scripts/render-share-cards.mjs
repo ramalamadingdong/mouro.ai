@@ -227,6 +227,15 @@ const games = [
     icon: 'games/tall-tails/public/icons/icon-512.png',
   },
   {
+    name: 'purr-pairs',
+    title: 'Purr Pairs',
+    text: 'Turn over two cards: the same picture and they’re yours. Play friends online, or the computer cats.',
+    tags: ['2–4 players', 'Online', 'vs computer cats'],
+    path: 'mouro.ai/purr-pairs',
+    a: '#6b3f8f', b: '#2c1640', ink: '#ffd49a',
+    icon: 'games/purr-pairs/public/icons/icon-512.png',
+  },
+  {
     name: 'yahtzee',
     title: 'Yahtzee',
     text: 'Five dice, thirteen boxes. Up to four players on their own phones, or pass one around.',

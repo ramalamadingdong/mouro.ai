@@ -48,6 +48,7 @@ before(async () => {
       { name: 'pawprints', rules: rules('games/pawprints/database.rules.json'), reap: ['rooms'] },
       { name: 'tabby-eights', rules: rules('games/tabby-eights/database.rules.json'), reap: ['rooms'] },
       { name: 'tall-tails', rules: rules('games/tall-tails/database.rules.json'), reap: ['rooms'] },
+      { name: 'purr-pairs', rules: rules('games/purr-pairs/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
     ],
@@ -1015,6 +1016,136 @@ describe('tall-tails rules', () => {
     await denied(set(state(b), { ...away(b.uid), lastMove: { by: b.uid, kind: 'claim', seat: 1, value: '52' } }));
     await denied(set(state(a), away(a.uid)));
     const outsider = await player('tall-tails');
+    await denied(set(state(outsider), away(outsider.uid)));
+    await set(state(b), away(b.uid));
+  });
+});
+
+describe('purr-pairs rules', () => {
+  // A structurally valid GameState for `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the deal is arbitrary.
+  const DECK = 'abcdefghabcdefgh';
+  const pairState = (uids, { version, toAct = null, by, kind, card, match = false, pairs = 8, deck = DECK, taken, seen, extra = {} }) => ({
+    version,
+    config: { pairs },
+    players: uids.map((uid, i) => ({ uid, name: `P${i}`, isHuman: true, sitOut: false })),
+    phase: toAct === null ? 'gameover' : 'playing',
+    deck,
+    taken: taken ?? (toAct === null ? '0'.repeat(pairs * 2) : '.'.repeat(pairs * 2)),
+    seen: seen ?? (toAct === null ? '1' : '0').repeat(pairs * 2),
+    starter: 0,
+    gameNo: 1,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat: 0, match, ...(card === undefined ? {} : { card }) },
+    ...extra,
+  });
+
+  async function room(code, seats = 3) {
+    const players = [];
+    for (let i = 0; i < seats; i++) players.push(await player('purr-pairs'));
+    const [host] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    for (const p of players.slice(1)) {
+      await update(ref(p.db, `rooms/${code}`), { [`seats/${p.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    }
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { players, uids, state };
+  }
+
+  test('create and join: a waiting room is readable, a playing one only by its members', async () => {
+    const { players: [host, guest], uids, state } = await room('PPZ22', 2);
+    const stranger = await player('purr-pairs');
+    assert.equal((await get(ref(stranger.db, 'rooms/PPZ22/meta/status'))).val(), 'waiting');
+    await set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await update(ref(host.db, 'rooms/PPZ22/meta'), { status: 'playing', updatedAt: serverTimestamp() });
+    await denied(get(ref(stranger.db, 'rooms/PPZ22')));
+    await denied(set(ref(stranger.db, `rooms/PPZ22/seats/${stranger.uid}`), `${Date.now()}|Late`));
+    assert.equal((await get(ref(guest.db, 'rooms/PPZ22/state/turnUid'))).val(), host.uid);
+  });
+
+  test('only the host writes the first state, a start with a real board size', async () => {
+    const { players: [host, guest], uids, state } = await room('PPZ33', 2);
+    await denied(set(state(guest), pairState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'flip' })));
+    await denied(set(state(host), pairState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', pairs: 10, deck: 'abcdeabcdeabcdeabcde' })));
+    await denied(set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', pairs: 12 })));
+    await denied(set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', deck: 'abcdefghabcdefgz' })));
+    await set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+  });
+
+  test('turning cards: only the player on turn; every field is bounded; the deal is fixed', async () => {
+    const { players: [host, a, b], uids, state } = await room('PPZ44');
+    await set(state(host), pairState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    // a turns card 0: the turn stays with a.
+    const first = (over = {}) =>
+      pairState(uids, { version: 2, toAct: 1, by: a.uid, kind: 'flip', card: 0, seen: '1' + '0'.repeat(15), extra: { up: 0 }, ...over });
+    await denied(set(state(b), first({ by: b.uid })));
+    await denied(set(state(host), first({ by: host.uid })));
+    await denied(set(state(a), first({ extra: { up: 36 } })));
+    await denied(set(state(a), first({ card: 40 })));
+    await denied(set(state(a), first({ seen: '2' + '0'.repeat(15) })));
+    await denied(set(state(a), first({ taken: '.'.repeat(15) })));
+    await denied(set(state(a), first({ deck: 'bacdefghabcdefgh' })));
+    await denied(set(state(a), { ...first(), junk: 1 }));
+    await denied(set(state(a), first({ version: 1 })));
+    await denied(set(state(a), { ...first(), turnUid: b.uid }));
+    await denied(set(state(a), { ...first(), config: { pairs: 8, extra: 1 } }));
+    await set(state(a), first());
+    // a turns card 1: a miss, left face up; the turn passes to b.
+    const miss = (over = {}) =>
+      pairState(uids, { version: 3, toAct: 2, by: a.uid, kind: 'flip', card: 1, seen: '11' + '0'.repeat(14), extra: { miss: '0001' }, ...over });
+    await denied(set(state(a), miss({ extra: { miss: '0001'.repeat(10) } })));
+    await denied(set(state(a), miss({ extra: { miss: '9901' } })));
+    await denied(set(state(a), { ...miss(), players: miss().players.map((p, i) => (i === 2 ? { ...p, uid: a.uid } : p)) }));
+    await set(state(a), miss());
+    await denied(set(ref(b.db, 'rooms/PPZ44/state/taken'), '2'.repeat(16)));
+    await denied(set(ref(b.db, 'rooms/PPZ44/state/version'), 99));
+    // b turns 0 and 8: a pair, and b goes again.
+    await set(state(b), pairState(uids, { version: 4, toAct: 2, by: b.uid, kind: 'flip', card: 0, seen: '11' + '0'.repeat(14), extra: { up: 0 } }));
+    const pair = pairState(uids, {
+      version: 5, toAct: 2, by: b.uid, kind: 'flip', card: 8, match: true,
+      taken: '2.......2.......', seen: '11......1.......'.replace(/\./g, '0'),
+    });
+    await denied(set(state(a), { ...pair, lastMove: { ...pair.lastMove, by: a.uid } }));
+    await denied(set(state(b), { ...pair, lastMove: { ...pair.lastMove, kind: 'peek' } }));
+    await set(state(b), pair);
+    const outsider = await player('purr-pairs');
+    await denied(set(state(outsider), pairState(uids, { version: 6, toAct: 2, by: outsider.uid, kind: 'flip', card: 3 })));
+  });
+
+  test('after the game, only a rematch, by a seated player, deals again', async () => {
+    const { players: [host, a, b], uids, state } = await room('PPZ55');
+    await set(state(host), pairState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await set(state(host), pairState(uids, { version: 2, by: host.uid, kind: 'flip', card: 8, match: true }));
+    const again = (by, over = {}) =>
+      pairState(uids, { version: 3, toAct: 1, by, kind: 'rematch', deck: 'hgfedcbahgfedcba', ...over });
+    await denied(set(state(b), { ...again(b.uid), lastMove: { by: b.uid, kind: 'flip', seat: 1, card: 0, match: false } }));
+    await denied(set(state(b), again(b.uid, { kind: 'start' })));
+    await remove(ref(a.db, `rooms/PPZ55/seats/${a.uid}`));
+    await denied(set(state(a), again(a.uid)));
+    await denied(set(state(b), again(b.uid, { version: 2 })));
+    await denied(set(state(b), again(b.uid, { pairs: 12, deck: 'abcdefghijklabcdefghijkl' })));
+    await set(state(b), again(b.uid));
+  });
+
+  test('away: another player may turn a card for the one on turn only while their presence is gone', async () => {
+    const { players: [host, a, b], uids, state } = await room('PPZ66');
+    await set(state(host), pairState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const presence = ref(a.db, `rooms/PPZ66/presence/${a.uid}`);
+    const away = (by) =>
+      pairState(uids, { version: 2, toAct: 1, by, kind: 'away', card: 0, seen: '1' + '0'.repeat(15), extra: { up: 0 } });
+    await set(presence, serverTimestamp());
+    await denied(set(state(b), away(b.uid)));
+    await remove(presence);
+    await denied(set(state(b), { ...away(b.uid), lastMove: { by: b.uid, kind: 'flip', seat: 1, card: 0, match: false } }));
+    await denied(set(state(a), away(a.uid)));
+    const outsider = await player('purr-pairs');
     await denied(set(state(outsider), away(outsider.uid)));
     await set(state(b), away(b.uid));
   });

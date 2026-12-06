@@ -34,6 +34,7 @@ const icons = [
   ['games/pawprints/public/icons/icon.svg', web('games/pawprints/public/icons')],
   ['games/tabby-eights/public/icons/icon.svg', web('games/tabby-eights/public/icons')],
   ['games/tall-tails/public/icons/icon.svg', web('games/tall-tails/public/icons')],
+  ['games/purr-pairs/public/icons/icon.svg', web('games/purr-pairs/public/icons')],
   ['games/blackjack/public/icons/icon.svg', web('games/blackjack/public/icons')],
   [
     'games/backgammon/public/icons/icon.svg',
