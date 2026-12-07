@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Purr Pairs app icon: a black cat peeking over two cards turned face
+       up to show a matching pair of fish, on a plum cloth, with a ginger
+       tabby card back behind them. Full-bleed so it also serves as a maskable
+       icon: everything that matters sits inside the middle 80%. -->
+  <defs>
+    <radialGradient id="cloth" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#7d4ca6"/>
+      <stop offset="1" stop-color="#3a1f55"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#cloth)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2">
+    <circle cx="256" cy="256" r="230"/>
+    <circle cx="256" cy="256" r="200"/>
+  </g>
+  <!-- The cat, peeking over the cards -->
+  <g transform="translate(256 168)">
+    <path d="M-92 -10 L-74 -92 L-24 -52 Z" fill="#2c2a33" stroke="#17161b" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M92 -10 L74 -92 L24 -52 Z" fill="#2c2a33" stroke="#17161b" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-78 -24 L-70 -72 L-42 -50 Z" fill="#c97b8a"/>
+    <path d="M78 -24 L70 -72 L42 -50 Z" fill="#c97b8a"/>
+    <ellipse cx="0" cy="20" rx="104" ry="86" fill="#2c2a33" stroke="#17161b" stroke-width="5"/>
+    <ellipse cx="-38" cy="6" rx="17" ry="21" fill="#e3c64a"/>
+    <ellipse cx="38" cy="6" rx="17" ry="21" fill="#e3c64a"/>
+    <ellipse cx="-36" cy="8" rx="6" ry="16" fill="#17161b"/>
+    <ellipse cx="40" cy="8" rx="6" ry="16" fill="#17161b"/>
+    <path d="M-10 40 L10 40 L0 52 Z" fill="#e9a0ad"/>
+    <g stroke="#b9b6c4" stroke-width="3" stroke-linecap="round">
+      <path d="M-48 42 L-110 32 M-48 52 L-110 58 M48 42 L110 32 M48 52 L110 58"/>
+    </g>
+  </g>
+  <ellipse cx="256" cy="430" rx="170" ry="20" fill="#000000" fill-opacity="0.25"/>
+  <!-- A face-down card behind -->
+  <g transform="translate(256 300) rotate(4)">
+    <rect x="-60" y="-50" width="120" height="150" rx="14" fill="#d9823a" stroke="#6b3410" stroke-width="5"/>
+  </g>
+  <!-- Two cards, face up: a pair of fish -->
+  <g transform="translate(176 322) rotate(-12)">
+    <rect x="-66" y="-84" width="132" height="166" rx="16" fill="#fffaf0" stroke="#cdbf9f" stroke-width="5"/>
+    <g transform="translate(-60 -60) scale(3)">
+      <path d="M6 20c5-8 15-9 23-1-8 8-18 7-23 1z" fill="#e07a2e"/>
+      <path d="M28 19l8-6v14z" fill="#e07a2e"/>
+      <circle cx="12" cy="18.5" r="1.8" fill="#2b2720"/>
+      <path d="M17 15c2 3 2 6 0 9" stroke="#a8501a" stroke-width="1.5" fill="none"/>
+    </g>
+  </g>
+  <g transform="translate(336 322) rotate(12)">
+    <rect x="-66" y="-84" width="132" height="166" rx="16" fill="#fffaf0" stroke="#cdbf9f" stroke-width="5"/>
+    <g transform="translate(-60 -60) scale(3)">
+      <path d="M6 20c5-8 15-9 23-1-8 8-18 7-23 1z" fill="#e07a2e"/>
+      <path d="M28 19l8-6v14z" fill="#e07a2e"/>
+      <circle cx="12" cy="18.5" r="1.8" fill="#2b2720"/>
+      <path d="M17 15c2 3 2 6 0 9" stroke="#a8501a" stroke-width="1.5" fill="none"/>
+    </g>
+  </g>
+  <!-- Paws resting on the cards -->
+  <g fill="#2c2a33" stroke="#17161b" stroke-width="4">
+    <ellipse cx="206" cy="246" rx="30" ry="20"/>
+    <ellipse cx="306" cy="246" rx="30" ry="20"/>
+  </g>
+</svg>
