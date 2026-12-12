@@ -27,6 +27,7 @@ const dirs = {
   holdem: join(repo, 'games/holdem/dist'),
   blackjack: join(repo, 'games/blackjack/dist'),
   dots: join(repo, 'games/dots/dist'),
+  'cat-cafe': join(repo, 'games/cat-cafe/dist'),
   pawprints: join(repo, 'games/pawprints/dist'),
   'tabby-eights': join(repo, 'games/tabby-eights/dist'),
   'tall-tails': join(repo, 'games/tall-tails/dist'),
@@ -72,12 +73,12 @@ function firstFile(root, candidates) {
 }
 
 function resolveFile(pathname) {
-  const m = pathname.match(/^\/(backgammon|gin-rummy|yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)(\/.*)?$/);
+  const m = pathname.match(/^\/(backgammon|gin-rummy|yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)(\/.*)?$/);
   if (m) {
     const [, app, rest = '/'] = m;
     const root = dirs[app];
     const dyn = rest.match(/^\/(join|lobby|game)\/[A-HJKMNP-Z2-9]{5}\/?$/);
-    const vite = app === 'yahtzee' || app === 'holdem' || app === 'blackjack' || app === 'dots' || app === 'pawprints' || app === 'tabby-eights' || app === 'tall-tails' || app === 'purr-pairs' || app === 'mahjong';
+    const vite = app === 'yahtzee' || app === 'holdem' || app === 'blackjack' || app === 'dots' || app === 'cat-cafe' || app === 'pawprints' || app === 'tabby-eights' || app === 'tall-tails' || app === 'purr-pairs' || app === 'mahjong';
     if (dyn && !vite) return firstFile(root, [`/${dyn[1]}/[code].html`, '/index.html']);
     if (vite) return firstFile(root, [rest, '/index.html']);
     return firstFile(root, [rest, `${rest}.html`, `${rest}/index.html`, '/index.html']);
@@ -98,7 +99,8 @@ const server = createServer((req, res) => {
   }
   const old = p.match(/^\/gin-rummey(\/.*)?$/);
   if (old) return res.writeHead(301, { location: `/gin-rummy${old[1] ?? '/'}${url.search}` }).end();
-  if (/^\/(backgammon|gin-rummy|yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)$/.test(p)) return res.writeHead(301, { location: `${p}/` }).end();
+  if (/^\/games\/cat-cafe(\/.*)?$/.test(p)) return res.writeHead(301, { location: '/cat-cafe/' }).end();
+  if (/^\/(backgammon|gin-rummy|yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)$/.test(p)) return res.writeHead(301, { location: `${p}/` }).end();
   const file = resolveFile(p);
   if (!file) {
     // Same as the Caddyfile's handle_errors: the site's 404 page, as a 404.

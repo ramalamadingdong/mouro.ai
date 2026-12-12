@@ -8,7 +8,7 @@ are working in — those hold each project's non-negotiables.
 ## Layout
 
 - `site/` — static HTML/CSS. No build step. Edit the HTML directly.
-  `site/games/` (the games hub), `site/games/sudoku/`, `site/games/cat-cafe/` and the road trip games in `site/games/road-trip/` are deliberately
+  `site/games/` (the games hub), `site/games/sudoku/` and the road trip games in `site/games/road-trip/` are deliberately
   separate from the portfolio: self-contained pages with their own styles,
   manifest and icons — they must not load `static/css/site.css`. Their icon
   PNGs come from the SVGs beside them via `scripts/render-icons.mjs`.
@@ -33,8 +33,8 @@ are working in — those hold each project's non-negotiables.
   by `server/src/rules.js`. Changing a rule changes production behaviour on the
   next deploy — add or adjust a case in `server/test/realtime.test.js`.
 - **Game namespaces are fixed** in `server/games.json` (`gin-rummy`,
-  `backgammon`, `yahtzee`, `holdem`, `blackjack`, `dots`, `pawprints`, `tabby-eights`, `tall-tails`, `purr-pairs`, `mahjong`, `road-trip`). Renaming one orphans its data.
-- **URLs are fixed** — `/backgammon/`, `/gin-rummy/`, `/yahtzee/`, `/holdem/`, `/blackjack/`, `/dots/`, `/pawprints/`, `/tabby-eights/`, `/tall-tails/`, `/purr-pairs/`, `/mahjong/`. Each is set
+  `backgammon`, `yahtzee`, `holdem`, `blackjack`, `dots`, `cat-cafe`, `pawprints`, `tabby-eights`, `tall-tails`, `purr-pairs`, `mahjong`, `road-trip`). Renaming one orphans its data.
+- **URLs are fixed** — `/backgammon/`, `/gin-rummy/`, `/yahtzee/`, `/holdem/`, `/blackjack/`, `/dots/`, `/cat-cafe/`, `/pawprints/`, `/tabby-eights/`, `/tall-tails/`, `/purr-pairs/`, `/mahjong/`. Each is set
   in the app (Expo `experiments.baseUrl` + `WEB_BASE_PATH`, or Vite `base` +
   router `basename`) and in `infra/Caddyfile`; change them together.
 - **Weekly games.** Only the newest one has a tile on the games hub (its

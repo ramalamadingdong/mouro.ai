@@ -142,7 +142,7 @@ const games = [
       'games/dots/public/icons/icon-512.png',
       'games/yahtzee/public/icons/icon-512.png',
       'site/games/sudoku/icons/icon-512.png',
-      'site/games/cat-cafe/icons/icon-512.png',
+      'games/cat-cafe/public/icons/icon-512.png',
     ],
   },
   {
@@ -256,11 +256,11 @@ const games = [
   {
     name: 'cat-cafe',
     title: 'Cat Café',
-    text: 'Draft cat-shaped tiles and fit them onto your café floor. Match coats, keep rivals apart, fill whole rows.',
-    tags: ['1 player', 'Tile puzzle', 'vs computer cat'],
-    path: 'mouro.ai/games/cat-cafe',
+    text: 'Draft cat-shaped tiles onto your café floor: match coats, keep rivals apart, fill rows. Play friends online, or the computer cats.',
+    tags: ['2–4 players', 'Online', 'vs computer cats'],
+    path: 'mouro.ai/cat-cafe',
     a: '#1f6f78', b: '#123f47', ink: '#f2b560',
-    icon: 'site/games/cat-cafe/icons/icon-512.png',
+    icon: 'games/cat-cafe/public/icons/icon-512.png',
   },
   {
     name: 'road-trip',

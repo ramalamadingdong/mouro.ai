@@ -5,6 +5,7 @@
   { "name": "holdem", "rules": "games/holdem/database.rules.json", "reap": ["rooms"] },
   { "name": "blackjack", "rules": "games/blackjack/database.rules.json", "reap": ["rooms"] },
   { "name": "dots", "rules": "games/dots/database.rules.json", "reap": ["rooms"] },
+  { "name": "cat-cafe", "rules": "games/cat-cafe/database.rules.json", "reap": ["rooms"] },
   { "name": "pawprints", "rules": "games/pawprints/database.rules.json", "reap": ["rooms"] },
   { "name": "tabby-eights", "rules": "games/tabby-eights/database.rules.json", "reap": ["rooms"] },
   { "name": "tall-tails", "rules": "games/tall-tails/database.rules.json", "reap": ["rooms"] },

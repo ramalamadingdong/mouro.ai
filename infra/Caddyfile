@@ -8,6 +8,8 @@
 #   /holdem/           Texas Hold'em SPA (Vite)     /srv/mouro.ai/holdem
 #   /blackjack/        Blackjack SPA (Vite)         /srv/mouro.ai/blackjack
 #   /dots/             Dots and Boxes SPA (Vite)    /srv/mouro.ai/dots
+#   /cat-cafe/         Cat Café SPA (Vite)          /srv/mouro.ai/cat-cafe
+#   /games/cat-cafe/*  301 → /cat-cafe/ (its address when it was a single static page)
 #   /pawprints/        Pawprints SPA (Vite)         /srv/mouro.ai/pawprints
 #   /tabby-eights/     Tabby Eights SPA (Vite)      /srv/mouro.ai/tabby-eights
 #   /tall-tails/       Tall Tails SPA (Vite)        /srv/mouro.ai/tall-tails
@@ -43,7 +45,7 @@ www.mouro.ai {
 	}
 
 	# Content-hashed build output can be cached forever.
-	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)/assets/
+	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)/assets/
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	# ── analytics (Umami, set up by infra/umami-setup.sh) ───────────────────
@@ -113,6 +115,14 @@ www.mouro.ai {
 	redir /dots /dots/ permanent
 	handle /dots/* {
 		try_files {path} /dots/index.html
+		file_server
+	}
+
+	redir /cat-cafe /cat-cafe/ permanent
+	redir /games/cat-cafe /cat-cafe/ permanent
+	redir /games/cat-cafe/* /cat-cafe/ permanent
+	handle /cat-cafe/* {
+		try_files {path} /cat-cafe/index.html
 		file_server
 	}
 

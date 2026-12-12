@@ -23,7 +23,7 @@ A new game must also load the analytics tag in its `index.html` (or Expo
 | Texas Hold'em | `games/holdem`, `/holdem/` | 2–6 player no-limit poker, online or vs computer cats (Vite) |
 | Dots and Boxes | `games/dots`, `/dots/` | 2–4 player pencil-and-paper box game, online or vs computer cats (Vite) |
 | Sudoku | `site/games/sudoku`, `/games/sudoku/` | Solo number puzzle with a daily puzzle (static page) |
-| Cat Café | `site/games/cat-cafe`, `/games/cat-cafe/` | Solo tile-drafting puzzle against a computer cat (static page) |
+| Cat Café | `games/cat-cafe`, `/cat-cafe/` | 2–4 player tile-drafting puzzle, online or vs computer cats (Vite) |
 
 ## Games added outside the series
 
