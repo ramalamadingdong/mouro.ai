@@ -6,10 +6,18 @@
 #   /gin-rummey/*      301 → /gin-rummy/* (old invite links keep working)
 #   /yahtzee/          yahtzee SPA (Vite)           /srv/mouro.ai/yahtzee
 #   /holdem/           Texas Hold'em SPA (Vite)     /srv/mouro.ai/holdem
+#   /blackjack/        Blackjack SPA (Vite)         /srv/mouro.ai/blackjack
 #   /dots/             Dots and Boxes SPA (Vite)    /srv/mouro.ai/dots
 #   /cat-cafe/         Cat Café SPA (Vite)          /srv/mouro.ai/cat-cafe
 #   /games/cat-cafe/*  301 → /cat-cafe/ (its address when it was a single static page)
+#   /pawprints/        Pawprints SPA (Vite)         /srv/mouro.ai/pawprints
+#   /tabby-eights/     Tabby Eights SPA (Vite)      /srv/mouro.ai/tabby-eights
+#   /tall-tails/       Tall Tails SPA (Vite)        /srv/mouro.ai/tall-tails
+#   /purr-pairs/       Purr Pairs SPA (Vite)        /srv/mouro.ai/purr-pairs
+#   /mahjong/          Mahjong SPA (Vite)           /srv/mouro.ai/mahjong
 #   /rt                realtime server (WebSocket)  127.0.0.1:8787
+#   /stats/            analytics (Umami)            127.0.0.1:3100
+#   anything else      404 page                     /srv/mouro.ai/site/404.html
 #
 # Deploys rsync each build into /srv/mouro.ai/<app>.new and swap it into place
 # with a rename, so a request never sees a half-copied directory.
@@ -37,8 +45,18 @@ www.mouro.ai {
 	}
 
 	# Content-hashed build output can be cached forever.
-	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|dots|cat-cafe)/assets/
+	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong)/assets/
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# ── analytics (Umami, set up by infra/umami-setup.sh) ───────────────────
+	# Dashboard at /stats (login required); the tracker and its collect
+	# endpoint are /stats/script.js and /stats/api/send.
+	# Umami (Next.js basePath) itself redirects /stats/ to /stats, so both go
+	# straight through; a Caddy redirect here would loop.
+	@stats path /stats /stats/*
+	handle @stats {
+		reverse_proxy 127.0.0.1:3100
+	}
 
 	# ── realtime server ─────────────────────────────────────────────────────
 	handle /rt* {
@@ -88,6 +106,12 @@ www.mouro.ai {
 		file_server
 	}
 
+	redir /blackjack /blackjack/ permanent
+	handle /blackjack/* {
+		try_files {path} /blackjack/index.html
+		file_server
+	}
+
 	redir /dots /dots/ permanent
 	handle /dots/* {
 		try_files {path} /dots/index.html
@@ -102,10 +126,53 @@ www.mouro.ai {
 		file_server
 	}
 
+	redir /pawprints /pawprints/ permanent
+	handle /pawprints/* {
+		try_files {path} /pawprints/index.html
+		file_server
+	}
+
+	redir /tabby-eights /tabby-eights/ permanent
+	handle /tabby-eights/* {
+		try_files {path} /tabby-eights/index.html
+		file_server
+	}
+
+	redir /tall-tails /tall-tails/ permanent
+	handle /tall-tails/* {
+		try_files {path} /tall-tails/index.html
+		file_server
+	}
+
+	redir /purr-pairs /purr-pairs/ permanent
+	handle /purr-pairs/* {
+		try_files {path} /purr-pairs/index.html
+		file_server
+	}
+
+	redir /mahjong /mahjong/ permanent
+	handle /mahjong/* {
+		try_files {path} /mahjong/index.html
+		file_server
+	}
+
 	# ── personal site ───────────────────────────────────────────────────────
 	handle {
 		root * /srv/mouro.ai/site
 		try_files {path} {path}/index.html {path}.html
 		file_server
+	}
+
+	# ── not found ───────────────────────────────────────────────────────────
+	# Anything that matched no file gets the site's 404 page (with the cat),
+	# still answered as a 404. The games never reach this: each falls back to
+	# its own index.html and shows its own "no such room" screen.
+	handle_errors {
+		@notfound expression `{err.status_code} == 404`
+		handle @notfound {
+			root * /srv/mouro.ai/site
+			rewrite * /404.html
+			file_server
+		}
 	}
 }

@@ -32,6 +32,12 @@ export type BoardFrameProps = {
   onTapDice?: () => void;
   /** A checker in flight during the opponent's turn replay. */
   flying?: { step: Step; seat: Seat; mine: boolean; hit: boolean } | null;
+  /**
+   * Online, while the opponent stages their turn: the checker they have
+   * picked up and the points it could land on, in the VIEWER's frame
+   * (`selected` may be BAR — their bar; OFF targets are not drawn).
+   */
+  peek?: { selected: number; targets: number[] } | null;
 };
 
 /**
@@ -56,12 +62,14 @@ export function BoardFrame({
   onTapOff,
   onTapDice,
   flying = null,
+  peek = null,
 }: BoardFrameProps) {
   const me: Seat = mySeat ?? 'p0';
   const them = otherSeat(me);
   const inlay = Math.max(2, 2 * m.scale);
 
   const targetSet = new Set(targets.map((s) => s.to));
+  const peekTargets = new Set(peek ? peek.targets : []);
   const sourceSet = new Set(sources);
 
   // ── Dice faces, and which of them the staged turn has already used ─────────
@@ -85,8 +93,11 @@ export function BoardFrame({
     const from = mirror(flying.step.from);
     const to = mirror(flying.step.to);
     // Lift from the top of the source stack, land on top of the destination.
-    const fromCount = from === BAR ? 1 : Math.max(1, Math.abs(ownAt(state.points, me, from)));
-    const toCount = to === OFF ? 0 : flying.hit ? 0 : Math.abs(ownAt(state.points, me, to));
+    // (An undo can fly a checker back OUT of the tray, or back onto the bar.)
+    const fromCount =
+      from === BAR || from === OFF ? 1 : Math.max(1, Math.abs(ownAt(state.points, me, from)));
+    const toCount =
+      to === OFF || to === BAR ? 0 : flying.hit ? 0 : Math.abs(ownAt(state.points, me, to));
     return { from, to, fromK: Math.min(fromCount, MAX_STACK_DRAWN) - 1, fromCount, toK: Math.min(toCount, MAX_STACK_DRAWN - 1), toCount: toCount + 1 };
   })();
 
@@ -125,8 +136,8 @@ export function BoardFrame({
       {Array.from({ length: 24 }, (_, own) => {
         const g = m.pointXY(own);
         const light = own % 2 === 0;
-        const isTarget = highlight && targetSet.has(own);
-        const isSelected = selected === own;
+        const isTarget = (highlight && targetSet.has(own)) || peekTargets.has(own);
+        const isSelected = selected === own || (peek !== null && peek.selected === own);
         const colour = isSelected
           ? accent.gold
           : isTarget
@@ -178,7 +189,7 @@ export function BoardFrame({
                   x={p.x}
                   y={p.y}
                   badge={outermost && count > show ? count : undefined}
-                  ringed={selected === own && outermost}
+                  ringed={(selected === own || (peek !== null && peek.selected === own)) && outermost}
                 />
               );
             })}
@@ -194,6 +205,19 @@ export function BoardFrame({
             const existing = Math.abs(ownAt(state.points, me, s.to));
             const p = m.checkerXY(s.to, existing, existing + 1);
             return <Checker key={`gh${s.to}`} seat={me} size={m.ch} x={p.x} y={p.y} ghost />;
+          })}
+
+      {/* ── Where the opponent is thinking of moving ───────────────────────── */}
+      {peek &&
+        peek.targets
+          .filter((to) => to !== OFF && to !== BAR)
+          .map((to) => {
+            const existing = Math.abs(ownAt(state.points, me, to));
+            // Landing on my blot: the ghost sits beside it, as the hit would.
+            const mineThere = ownAt(state.points, me, to) > 0;
+            const n = mineThere ? 0 : existing;
+            const p = m.checkerXY(to, n, n + 1);
+            return <Checker key={`pk${to}`} seat={them} size={m.ch} x={p.x} y={p.y} ghost />;
           })}
 
       {/* ── Bar ────────────────────────────────────────────────────────────── */}
@@ -221,6 +245,7 @@ export function BoardFrame({
             x={p.x}
             y={p.y}
             badge={k === 4 && state.bar[them] > 5 ? state.bar[them] : undefined}
+            ringed={peek !== null && peek.selected === BAR && k === 0}
           />
         );
       })}

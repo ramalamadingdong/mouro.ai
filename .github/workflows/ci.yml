@@ -21,6 +21,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: server/package-lock.json
+      - run: node scripts/check-analytics.mjs
       - run: npm ci --prefix server
       - run: npx -y -p typescript@5.9 tsc -p packages/realtime
       # End-to-end against a live server, using every game's real rules file.
@@ -33,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [backgammon, gin-rummy, yahtzee, holdem, dots, cat-cafe]
+        game: [backgammon, gin-rummy, yahtzee, holdem, blackjack, dots, cat-cafe, pawprints, tabby-eights, tall-tails, purr-pairs, mahjong]
     defaults:
       run:
         working-directory: games/${{ matrix.game }}
@@ -50,13 +51,13 @@ jobs:
       - name: Build
         run: |
           case "${{ matrix.game }}" in
-            yahtzee|holdem|dots|cat-cafe) npm run build ;;
-            *)              npx expo export --platform web ;;
+            yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong) npm run build ;;
+            *)                        npx expo export --platform web ;;
           esac
       - name: Guard the sub-path build
         run: |
           case "${{ matrix.game }}" in
-            yahtzee|holdem|dots|cat-cafe) grep -q '/${{ matrix.game }}/assets/' dist/index.html ;;
+            yahtzee|holdem|blackjack|dots|cat-cafe|pawprints|tabby-eights|tall-tails|purr-pairs|mahjong) grep -q '/${{ matrix.game }}/assets/' dist/index.html ;;
             *)       grep -q '/${{ matrix.game }}/_expo/' dist/index.html ;;
           esac || { echo "dist is not sub-path aware"; exit 1; }
       - uses: actions/upload-artifact@v4

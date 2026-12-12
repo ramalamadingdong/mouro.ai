@@ -51,6 +51,20 @@
       content="Cat Café with no sign-up: draft cat-shaped tiles onto your café floor, match coats, keep rivals apart and fill rows. Play the computer cats offline, or share a room code and play up to four friends online."
     />
 
+    <!-- Link previews (Slack, iMessage, WhatsApp). Absolute addresses on purpose:
+         previews need them, and Vite leaves them alone. The card is drawn by
+         scripts/render-share-cards.mjs and lives with the site. -->
+    <meta property="og:title" content="Cat Café" />
+    <meta property="og:description" content="Cat Café with no sign-up: draft cat-shaped tiles onto your café floor, match coats, keep rivals apart and fill rows. Play the computer cats offline, or share a room code and play up to four friends online." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mouro.ai/cat-cafe/" />
+    <meta property="og:site_name" content="Mouro Games" />
+    <meta property="og:image" content="https://mouro.ai/static/share/cat-cafe.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cat Café, online or against computer cats" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <!--
       ANTI-FLASH. Inline and in the <head> on purpose: the stylesheet that
       carries --page is loaded by the JS bundle, so between first paint and
@@ -67,6 +81,8 @@
         color: #f7efdf;
       }
     </style>
+    <!-- Analytics (self-hosted Umami, cookieless): see site/static/js/analytics.js -->
+    <script defer src="https://mouro.ai/static/js/analytics.js"></script>
   </head>
   <body>
     <div id="root"></div>

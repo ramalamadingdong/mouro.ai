@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road trip games — mouro.ai</title>
+<meta name="description" content="Games for the car: Town Trivia, Photo Guess and Categories.">
+<meta property="og:title" content="Road trip games — mouro.ai">
+<meta property="og:description" content="Games for the car: Town Trivia, Photo Guess and Categories.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mouro.ai/games/road-trip/">
+<meta property="og:image" content="https://mouro.ai/static/share/road-trip.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Road trip games: Town Trivia, Photo Guess and Categories">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  Road Trip used to be one page here. It is now three games (trivia/, photo/,
+  categories/) listed on the games hub's "Road trip games" tab. This address
+  keeps old links working: car-screen invites (?join=CODE) go to Categories,
+  everything else to the hub tab. app.css and app.js beside it are shared by
+  the three games.
+-->
+<meta http-equiv="refresh" content="0; url=/games/#road-trip">
+<script>
+  (() => {
+    const join = new URLSearchParams(location.search).get("join");
+    location.replace(join ? `/games/road-trip/categories/?join=${encodeURIComponent(join)}` : "/games/#road-trip");
+  })();
+</script>
+</head>
+<body>
+<p><a href="/games/#road-trip">Road trip games</a></p>
+</body>
+</html>

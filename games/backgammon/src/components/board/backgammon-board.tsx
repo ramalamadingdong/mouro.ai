@@ -12,12 +12,13 @@ import { MoveControls } from '@/components/board/move-controls';
 import { PlayerStrip } from '@/components/board/opponent-bar';
 import { TurnBanner } from '@/components/board/turn-banner';
 import type { CatId } from '@/components/cat-face';
-import { otherSeat, pipCount } from '@/engine/board';
+import { BAR, OFF, otherSeat, pipCount } from '@/engine/board';
 import { consumedDice, previewDraft } from '@/engine/moves';
 import type { GameState, Move, Seat, Step } from '@/engine/types';
 import { useBoardMetrics } from '@/hooks/use-board-metrics';
 import { useBoardMotion, useMotionEnabled } from '@/hooks/use-board-motion';
-import { useTurnDraft } from '@/hooks/use-turn-draft';
+import { reachable, useTurnDraft } from '@/hooks/use-turn-draft';
+import { useWatchMotion } from '@/hooks/use-watch-motion';
 import { useSettingsStore } from '@/store/settingsStore';
 import { accent, text } from '@/theme/colors';
 import { randomSeed } from '@/util/seed';
@@ -58,9 +59,9 @@ export type BackgammonBoardProps = {
    * version it was staged against. Drawn live so you can watch them try moves;
    * a draft for any other version is stale and ignored.
    */
-  opponentDraft?: { version: number; steps: Step[] } | null;
+  opponentDraft?: { version: number; steps: Step[]; selected?: number | null } | null;
   /** Online only: called as MY staged turn changes, to publish it. */
-  onDraftChange?: (version: number, steps: Step[]) => void;
+  onDraftChange?: (version: number, steps: Step[], selected: number | null) => void;
 };
 
 /**
@@ -114,10 +115,12 @@ export function BackgammonBoard({
   // Publish my staged turn as it changes, so the opponent can watch it.
   useEffect(() => {
     if (!onDraftChange || !myTurn || state.phase !== 'moving') return;
-    onDraftChange(state.version, draft.draft);
+    // The picked-up checker goes too, so they can see where I'm thinking of
+    // moving before I commit to a step.
+    onDraftChange(state.version, draft.draft, draft.selected);
     // Keyed on the draft itself; `onDraftChange` is a stable store action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.draft, myTurn, state.phase, state.version]);
+  }, [draft.draft, draft.selected, myTurn, state.phase, state.version]);
 
   // The opponent's staged turn, if it belongs to the position on screen.
   const watching =
@@ -125,10 +128,25 @@ export function BackgammonBoard({
     mySeat !== null &&
     state.phase === 'moving' &&
     opponentDraft !== null &&
-    opponentDraft.version === state.version &&
-    opponentDraft.steps.length > 0
+    opponentDraft.version === state.version
       ? opponentDraft
       : null;
+
+  // Their staged steps fly in as they try them, and back out when they undo.
+  const watchMotion = useWatchMotion(state, them, watching ? watching.steps : null, motionOn);
+
+  // The checker they have picked up and where it could go — only when it is a
+  // real choice in the position on screen (a stale or bogus value shows
+  // nothing). Translated from their frame into mine.
+  const peek = useMemo(() => {
+    if (!watching || watchMotion.flying) return null;
+    const sel = watching.selected ?? null;
+    if (sel === null) return null;
+    const routes = reachable(state, them, watchMotion.steps, sel);
+    if (routes.size === 0) return null;
+    const mirror = (i: number) => (i === BAR || i === OFF ? i : 23 - i);
+    return { selected: mirror(sel), targets: Array.from(routes.keys()).map(mirror) };
+  }, [watching, watchMotion.flying, watchMotion.steps, state, them]);
 
   // ── Actions ───────────────────────────────────────────────────────────────
   const doRoll = () => {
@@ -168,7 +186,15 @@ export function BackgammonBoard({
 
   // ── Copy ──────────────────────────────────────────────────────────────────
   const opponentName = state.names[them] ?? 'Opponent';
-  const waitLabel = opponentTurnLabel ?? `${opponentName}'s turn`;
+  const waitLabel =
+    opponentTurnLabel ??
+    (watching && watchMotion.recentUndo
+      ? `${opponentName} took a move back`
+      : peek
+        ? `${opponentName} is thinking of moving here…`
+        : watching && watching.steps.length > 0
+          ? `${opponentName} is trying moves`
+          : `${opponentName}'s turn`);
 
   let banner: {
     label: string;
@@ -196,7 +222,7 @@ export function BackgammonBoard({
       };
     }
   } else if (!myTurn) {
-    banner = { label: waitLabel, tone: 'wait', thinking: opponentThinking };
+    banner = { label: waitLabel, tone: 'wait', thinking: opponentThinking || peek !== null };
   } else if (state.phase === 'roll') {
     banner = { label: 'Your roll', tone: 'you' };
   } else if (draft.forcedPass) {
@@ -231,7 +257,7 @@ export function BackgammonBoard({
       : watching
         ? // Same `previewDraft` as my own staged turn; it ignores an illegal
           // sequence, so a bad draft from the wire just shows the real board.
-          previewDraft(state, them, watching.steps)
+          previewDraft(state, them, watchMotion.steps)
         : draft.preview;
 
   // While the opponent's turn is being replayed, the board shows a PARTIAL
@@ -273,7 +299,8 @@ export function BackgammonBoard({
             sources={draft.sources}
             selected={draft.selected}
             targets={draft.targets}
-            spent={watching ? consumedDice(state, them, watching.steps) : draft.spent}
+            spent={watching ? consumedDice(state, them, watchMotion.steps) : draft.spent}
+            peek={peek}
             highlight={highlight}
             onTapPoint={tapPoint}
             onTapOff={draft.tapOff}
@@ -286,7 +313,9 @@ export function BackgammonBoard({
                     mine: motion.flyingSeat === me,
                     hit: motion.flyingHit,
                   }
-                : null
+                : watching && watchMotion.flying
+                  ? { step: watchMotion.flying, seat: them, mine: false, hit: watchMotion.flyingHit }
+                  : null
             }
           />
         </View>

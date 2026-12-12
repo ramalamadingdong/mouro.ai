@@ -60,6 +60,9 @@
             "s": {
               ".validate": "newData.isString() && newData.val().length <= 40"
             },
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 24"
+            },
             "$other": {
               ".validate": false
             }

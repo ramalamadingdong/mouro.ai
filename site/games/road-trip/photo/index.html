@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo Guess — mouro.ai</title>
+<meta name="description" content="A road trip game: a photo of something within six miles of the car. Guess which way it is, then look out the window.">
+<meta property="og:title" content="Photo Guess — mouro.ai">
+<meta property="og:description" content="A road trip game: a photo of something within six miles of the car. Guess which way it is, then look out the window.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mouro.ai/games/road-trip/photo/">
+<meta property="og:image" content="https://mouro.ai/static/share/photo-guess.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Photo Guess: which way is it from the car?">
+<meta name="twitter:card" content="summary_large_image">
+<!-- A road trip game. Markup only: the styles and code are shared with the
+     other road trip games in ../app.css and ../app.js (privacy rules there). -->
+<link rel="manifest" href="/games/road-trip/photo/manifest.webmanifest">
+<meta name="theme-color" content="#1a2230">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Photo Guess">
+<link rel="apple-touch-icon" href="/games/road-trip/photo/icons/apple-touch-icon.png">
+<link rel="icon" href="/games/road-trip/photo/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/games/road-trip/app.css">
+    <!-- Analytics (self-hosted Umami, cookieless): see site/static/js/analytics.js -->
+    <script defer src="https://mouro.ai/static/js/analytics.js"></script>
+</head>
+<body data-game="photo">
+<main>
+  <header>
+    <h1><img src="/games/road-trip/photo/icons/icon-192.png" alt="" width="34" height="34">Photo Guess</h1>
+    <a href="/games/#road-trip">← Road trip games</a>
+  </header>
+
+  <section id="setup" class="card" aria-labelledby="setup-title">
+    <h2 id="setup-title">What’s near the car?</h2>
+    <div class="road" aria-hidden="true"></div>
+    <p class="muted small">You see a photo of something within six miles of the car. While you’re moving, guess which way it is: ahead, behind, left or right. Standing still, guess how far away it is. Then look out the window. Just start it: it never asks where you’re going.</p>
+    <p class="muted small">The driver keeps their eyes on the road and doesn’t play.</p>
+    <div class="row">
+      <button class="btn grow" id="start" type="button">Start</button>
+    </div>
+    <div class="row">
+      <button class="btn alt grow" id="demo" type="button">Demo drive</button>
+      <select id="speed" aria-label="Demo speed" style="width:auto">
+        <option value="10" selected>10× speed</option>
+        <option value="30">30× speed</option>
+        <option value="60">60× speed</option>
+      </select>
+    </div>
+    <p class="msg" id="setupMsg" role="status" aria-live="polite"></p>
+    <p class="muted small">Demo drive goes from Boulder to Colorado Springs at high speed, with no GPS, so you can try it at home.</p>
+  </section>
+  <section id="pastCard" class="card" hidden aria-labelledby="past-title">
+    <h2 id="past-title" class="label">Past games</h2>
+    <div class="history" id="history"></div>
+  </section>
+  <section id="trip" hidden>
+    <div class="card">
+      <div class="row">
+        <p class="grow where" id="where" aria-live="polite"></p>
+        <button class="btn alt small" id="pause" type="button" hidden>Pause</button>
+        <button class="btn alt small" id="end" type="button">End</button>
+      </div>
+      <div class="progress" id="progress" aria-hidden="true"><i id="bar"></i></div>
+      <div class="dash">
+        <div><strong id="score">0</strong><span>Score</span></div>
+        <div><strong id="clock">0:00</strong><span>Trip time</span></div>
+        <div><strong id="left">–</strong><span id="leftLabel">Photos</span></div>
+      </div>
+      <p class="msg" id="tripMsg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="photoCard" class="card" hidden aria-labelledby="photo-title" aria-live="polite">
+    <p class="label">Photo guess</p>
+    <h2 id="photo-title">What’s near the car?</h2>
+    <p class="muted small" id="photoStatus"></p>
+    <div class="photo" id="photoBox" hidden>
+      <img id="photoImg" alt="A photo taken somewhere near the car">
+      <div class="credit" id="photoCredit"></div>
+    </div>
+    <div class="options" id="photoOpts"></div>
+    <button class="btn alt small" id="skip" type="button" hidden>Another photo</button>
+    <p class="reveal" id="photoReveal" hidden></p>
+    <button class="btn alt" id="nextPhoto" type="button" hidden>Next photo</button>
+  </section>
+
+  <footer>
+    <span>Your location goes to Wikimedia Commons, to find photos taken near it. It is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
+    <span>Photos from Wikimedia Commons · the demo drive uses map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> and a route by <a href="https://project-osrm.org/" target="_blank" rel="noreferrer">OSRM</a></span>
+  </footer>
+</main>
+<script src="/games/road-trip/app.js"></script>
+</body>
+</html>

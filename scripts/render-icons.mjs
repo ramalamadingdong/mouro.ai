@@ -24,9 +24,18 @@ const web = (dir) => [
 const icons = [
   ['site/games/icons/hub.svg', web('site/games/icons')],
   ['site/games/sudoku/icons/sudoku.svg', web('site/games/sudoku/icons')],
+  ['site/games/road-trip/trivia/icons/town-trivia.svg', web('site/games/road-trip/trivia/icons')],
+  ['site/games/road-trip/photo/icons/photo-guess.svg', web('site/games/road-trip/photo/icons')],
+  ['site/games/road-trip/categories/icons/categories.svg', web('site/games/road-trip/categories/icons')],
   ['games/yahtzee/public/icons/icon.svg', web('games/yahtzee/public/icons')],
   ['games/dots/public/icons/icon.svg', web('games/dots/public/icons')],
   ['games/cat-cafe/public/icons/icon.svg', web('games/cat-cafe/public/icons')],
+  ['games/mahjong/public/icons/icon.svg', web('games/mahjong/public/icons')],
+  ['games/pawprints/public/icons/icon.svg', web('games/pawprints/public/icons')],
+  ['games/tabby-eights/public/icons/icon.svg', web('games/tabby-eights/public/icons')],
+  ['games/tall-tails/public/icons/icon.svg', web('games/tall-tails/public/icons')],
+  ['games/purr-pairs/public/icons/icon.svg', web('games/purr-pairs/public/icons')],
+  ['games/blackjack/public/icons/icon.svg', web('games/blackjack/public/icons')],
   [
     'games/backgammon/public/icons/icon.svg',
     // The assets/images copies are what app.json points Expo at.

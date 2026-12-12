@@ -635,7 +635,8 @@ img {
     line-height: 1.35;
 }
 
-.facts code {
+.facts code,
+.writeup p code {
     font: inherit;
     background: var(--plate);
     padding: 1px 6px;
@@ -1100,6 +1101,547 @@ img {
     text-underline-offset: 4px;
 }
 
+/* ── Live demos (projects) ──────────────────────────────────────────────── */
+
+/* A working piece of a project, set into its write-up on a lighter plate.
+   Hidden until static/js/project-demos.js has it running. */
+.demo {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 8px 0;
+    padding: 28px;
+    background: var(--plate);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--yellow);
+}
+
+.demo[hidden] {
+    display: none;
+}
+
+.demo-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.demo-head p,
+.demo-note,
+.docs-status {
+    color: var(--steel);
+}
+
+.demo-note {
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.demo button {
+    font: inherit;
+    border: 0;
+    cursor: pointer;
+}
+
+.demo .button:disabled {
+    background: var(--line);
+    color: var(--steel);
+    cursor: default;
+}
+
+/* Shooter: the drawing across the top, controls and readouts beneath it. */
+.shot {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.shot-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Drawn by project-demos.js in real pixels, so its text stays its set size. */
+.shot-plot {
+    display: block;
+    width: 100%;
+    height: 300px;
+}
+
+.plot-area {
+    fill: var(--ground);
+}
+
+.plot-grid line {
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+.plot-floor {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.plot-label,
+.plot-note {
+    fill: var(--steel);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.plot-note {
+    fill: var(--ink);
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+}
+
+.plot-peak {
+    fill: var(--ink);
+}
+
+.plot-goal line,
+.plot-goal path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.plot-robot,
+.plot-wheel {
+    fill: var(--ink);
+}
+
+.plot-wheel {
+    stroke: var(--ground);
+    stroke-width: 2;
+}
+
+.plot-barrel {
+    stroke: var(--steel);
+    stroke-linecap: round;
+}
+
+.plot-flight,
+.plot-vacuum {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.plot-flight {
+    stroke: var(--ink);
+    stroke-width: 3.5;
+}
+
+.plot-vacuum {
+    stroke: var(--steel);
+    stroke-width: 2;
+    stroke-dasharray: 1 7;
+}
+
+.plot-ball {
+    fill: var(--yellow);
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.no-shot .plot-ball {
+    display: none;
+}
+
+.shot-figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    font-size: 0.88rem;
+    color: var(--steel);
+}
+
+.key::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    margin-right: 8px;
+    vertical-align: middle;
+    border-top: 3px solid var(--ink);
+}
+
+.key-vacuum::before {
+    border-top: 2px dotted var(--steel);
+}
+
+.shot-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px 48px;
+    align-items: start;
+}
+
+.shot-panel .demo-note,
+.shot-none {
+    grid-column: 1 / -1;
+}
+
+.shot-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.shot-controls label {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-weight: 600;
+}
+
+.shot-controls label:not(:first-child) {
+    margin-top: 10px;
+}
+
+.shot-controls output {
+    font-variant-numeric: tabular-nums;
+}
+
+.shot-controls input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.shot-controls input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--ink);
+}
+
+.shot-controls input[type="range"]::-moz-range-track {
+    height: 4px;
+    background: var(--ink);
+}
+
+.shot-controls input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--yellow);
+}
+
+.shot-controls input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--yellow);
+}
+
+.shot-fire {
+    align-self: flex-start;
+    margin-top: 12px;
+}
+
+.shot-facts {
+    grid-template-columns: 1fr;
+    margin: 0;
+}
+
+.shot-facts div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 8px 0;
+}
+
+.shot-facts dd {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.shot-none {
+    display: none;
+    font-weight: 600;
+}
+
+.no-shot .shot-none {
+    display: block;
+}
+
+/* Docs search. */
+.docs-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.docs-form input,
+.docs-form select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--ground);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    padding: 10px 14px;
+    min-width: 0;
+}
+
+.docs-form input {
+    flex: 1 1 240px;
+}
+
+.docs-form input::placeholder {
+    color: var(--steel);
+}
+
+.docs-examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+    max-width: none;
+    font-size: 0.94rem;
+    color: var(--steel);
+}
+
+.docs-example {
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.docs-example:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+    text-decoration-color: transparent;
+}
+
+.docs-status {
+    max-width: none;
+    font-size: 0.94rem;
+}
+
+.docs-status:empty,
+.docs-results:empty {
+    display: none;
+}
+
+.docs-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.docs-results li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+}
+
+.docs-results a {
+    align-self: flex-start;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.docs-results a:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+    text-decoration-color: transparent;
+}
+
+.docs-source {
+    font-size: 0.88rem;
+    color: var(--steel);
+}
+
+.docs-results p {
+    max-width: none;
+    font-size: 0.94rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+    .demo {
+        padding: 20px;
+    }
+
+    .shot-panel {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Interest lenses (home and projects) ────────────────────────────────── */
+
+/* The chips are unhidden by lens.js; without it the page is the default view.
+   A ?lens= address is held back until lens.js has arranged it. */
+.lens-pending main {
+    visibility: hidden;
+}
+
+/* Lets the sections inside sit in the page's own column and spacing. */
+.lens-group {
+    display: contents;
+}
+
+.lens {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.lens[hidden] {
+    display: none;
+}
+
+.lens-label {
+    margin-right: 8px;
+    font-size: 0.94rem;
+    color: var(--steel);
+}
+
+.chip {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    font: inherit;
+    font-size: 0.94rem;
+    font-weight: 650;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.chip[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--ground);
+}
+
+/* Outside the lens: quieter, never hidden. Steel on the ground colour keeps
+   body-text contrast in both themes, and every link still works. */
+.work-item.lens-off,
+.writeup.lens-off,
+.event.lens-off,
+.build.lens-off,
+.lens-off .stack-label,
+.lens-off .facts dd {
+    color: var(--steel);
+}
+
+.work-item.lens-off h3,
+.writeup.lens-off > .writeup-head h2,
+.lens-off .event-name,
+.build.lens-off strong {
+    font-weight: 500;
+}
+
+.writeup.lens-off {
+    border-top-color: var(--line);
+}
+
+/* ── Talks and events (home) ────────────────────────────────────────────── */
+
+.events,
+.builds {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.event {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 5fr) minmax(0, 6fr);
+    gap: 4px 24px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    line-height: 1.4;
+}
+
+.event:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.event-when {
+    color: var(--steel);
+    font-variant-numeric: tabular-nums;
+}
+
+.event-name {
+    font-weight: 650;
+}
+
+/* ── Other builds (projects) ────────────────────────────────────────────── */
+
+.builds {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+}
+
+.build {
+    padding: 14px 0 16px;
+    border-top: 1px solid var(--line);
+    line-height: 1.4;
+}
+
+.build strong {
+    display: block;
+    font-weight: 650;
+}
+
+@media (max-width: 720px) {
+    .event {
+        grid-template-columns: 1fr;
+    }
+
+    .builds {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ── Motion preference ──────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1201,4 +1743,956 @@ img {
     .writeups {
         gap: 72px;
     }
+}
+
+/* ── Compact layout ─────────────────────────────────────────────────────── */
+/* Fit more on each screen: hero in one view, work as a card grid, talks in
+   two columns, and on /projects/ one write-up at a time (project-tabs.js).
+   Everything above stays the base; this block only tightens it. */
+
+.page {
+    gap: 56px;
+    padding-top: 28px;
+    padding-bottom: 48px;
+}
+
+.hero {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 20px 40px;
+    align-items: center;
+}
+
+.hero .name {
+    font-size: min(calc((100vw - 2 * var(--gutter)) / 5.65), 5.25rem);
+}
+
+.hero-copy {
+    gap: 12px;
+}
+
+.hero-copy .button-row {
+    margin-top: 4px;
+}
+
+.lead {
+    font-size: 1.08rem;
+    max-width: 44em;
+}
+
+.section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 16px;
+}
+
+.section-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+}
+
+.section-head h2 {
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+}
+
+.section-body {
+    gap: 20px;
+}
+
+/* The about text reads in two columns on wide screens. */
+.section-body .prose {
+    display: block;
+    max-width: none;
+    columns: 2 22em;
+    column-gap: 40px;
+}
+
+.section-body .prose p {
+    margin-bottom: 14px;
+    break-inside: avoid;
+}
+
+.now {
+    gap: 10px;
+}
+
+.now-list {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 28px;
+}
+
+/* Selected work: a grid of cards. */
+.work {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.work-item,
+.work-item:first-child,
+.work-item:last-child {
+    gap: 8px;
+    padding: 18px 20px 20px;
+    border-top: 3px solid var(--ink);
+    background: var(--plate);
+}
+
+.work-item.lens-off {
+    border-top-color: var(--line);
+}
+
+.work-item h3 {
+    font-size: 1.22rem;
+}
+
+.work-item p {
+    font-size: 0.97rem;
+    line-height: 1.5;
+}
+
+.work-item .kicker {
+    font-size: 0.94rem;
+}
+
+.work-item .stack {
+    margin-top: auto;
+    font-size: 0.88rem;
+}
+
+/* Talks: two columns of short rows. */
+.events {
+    columns: 2 26em;
+    column-gap: 40px;
+}
+
+.event,
+.event:first-child {
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    gap: 2px 16px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    break-inside: avoid;
+}
+
+.event:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.event-what {
+    grid-column: 2;
+    color: var(--steel);
+    font-size: 0.94rem;
+}
+
+/* Awards: one wrapping row. */
+#awards .now-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+}
+
+.band {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 20px 40px;
+    padding: 28px 32px;
+}
+
+.band-copy {
+    gap: 10px;
+}
+
+.band-copy h2 {
+    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+}
+
+.band-copy p {
+    font-size: 1rem;
+}
+
+.game-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0 24px;
+}
+
+.game,
+.game-list li:first-child .game {
+    padding: 9px 0;
+    font-size: 1.02rem;
+    border-top: 1px solid var(--band-line);
+}
+
+.game svg {
+    width: 22px;
+    height: 22px;
+}
+
+.footer {
+    padding-top: 16px;
+    gap: 20px;
+}
+
+.footer-cta {
+    gap: 10px;
+}
+
+.footer-cta h2 {
+    font-size: clamp(1.3rem, 2vw, 1.6rem);
+}
+
+/* Projects page */
+
+.page-title {
+    gap: 12px;
+}
+
+.page-title h1 {
+    font-size: clamp(2.6rem, 6vw, 4.5rem);
+}
+
+.projects {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 40px;
+}
+
+.index {
+    padding-top: 16px;
+}
+
+.index ul {
+    gap: 4px;
+}
+
+.index a {
+    padding: 6px 10px;
+    margin-left: -10px;
+    border-radius: 3px;
+}
+
+.index a[aria-current="true"] {
+    background: var(--ink);
+    color: var(--ground);
+}
+
+.index a[aria-current="true"] small {
+    color: inherit;
+    opacity: 0.8;
+}
+
+.index a[aria-current="true"]:hover strong {
+    background: none;
+    color: inherit;
+}
+
+.index .lens-off strong {
+    font-weight: 500;
+    color: var(--steel);
+}
+
+.index .index-sub a {
+    margin-left: 0;
+}
+
+.writeups {
+    gap: 56px;
+}
+
+.writeup {
+    gap: 14px;
+    padding-top: 16px;
+}
+
+.writeup h2 {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.facts {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0 24px;
+    margin: 4px 0;
+}
+
+.facts div {
+    padding: 6px 0 8px;
+}
+
+.sub {
+    gap: 14px;
+    margin-top: 14px;
+}
+
+/* One write-up at a time once project-tabs.js is running. */
+.tabbed .writeup:not(.is-current) {
+    display: none;
+}
+
+.pager {
+    align-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.pager a {
+    text-decoration: none;
+    font-weight: 650;
+}
+
+.pager a:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.pager small {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--steel);
+}
+
+.pager .pager-next {
+    margin-left: auto;
+    text-align: right;
+}
+
+@media (max-width: 900px) {
+    .page {
+        gap: 44px;
+    }
+
+    /* The index becomes a row of tabs that scrolls sideways. */
+    .index {
+        padding-top: 12px;
+        margin: 0 calc(-1 * var(--gutter));
+        padding-left: var(--gutter);
+        padding-right: var(--gutter);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .index ul {
+        flex-direction: row;
+        gap: 6px;
+        width: max-content;
+    }
+
+    .index a,
+    .index .index-sub a {
+        margin: 0;
+        padding: 7px 12px;
+        box-shadow: inset 0 0 0 2px var(--ink);
+        white-space: nowrap;
+    }
+
+    .index small {
+        display: none;
+    }
+
+    .index .index-sub {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .projects {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+}
+
+@media (max-width: 720px) {
+    .hero {
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 16px 18px;
+        align-items: start;
+    }
+
+    .frame {
+        max-width: none;
+    }
+
+    .hero-copy {
+        display: contents;
+    }
+
+    .hero .name {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+
+    .role {
+        align-self: center;
+    }
+
+    .hero .lead,
+    .hero .button-row {
+        grid-column: 1 / -1;
+    }
+
+    .lens-label {
+        display: none;
+    }
+
+    .chip {
+        padding: 6px 10px;
+        font-size: 0.88rem;
+    }
+
+    /* Work cards scroll sideways on a phone. */
+    .work {
+        display: flex;
+        gap: 12px;
+        margin: 0 calc(-1 * var(--gutter));
+        padding: 0 var(--gutter) 6px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 var(--gutter);
+    }
+
+    .work-item,
+    .work-item:first-child,
+    .work-item:last-child {
+        flex: 0 0 86%;
+        scroll-snap-align: start;
+    }
+
+    .event-when {
+        font-size: 0.9rem;
+    }
+
+    .event,
+    .event:first-child {
+        grid-template-columns: 5.2em minmax(0, 1fr);
+    }
+
+    .band {
+        grid-template-columns: 1fr;
+    }
+
+    .game-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .page {
+        gap: 40px;
+        padding-top: 20px;
+    }
+
+    .band {
+        padding: 24px var(--gutter);
+    }
+
+    .writeups {
+        gap: 48px;
+    }
+}
+
+/* Folded on a phone (inline script on /), open and unmarked elsewhere. */
+details.more > summary {
+    display: none;
+}
+
+.more-button {
+    justify-self: start;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.more-button:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+@media (max-width: 720px) {
+    details.more > summary {
+        display: list-item;
+        margin-bottom: 12px;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+    details.more[open] > summary {
+        display: none;
+    }
+
+    .events.clipped .event:nth-child(n + 7) {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    /* LinkedIn and GitHub are in the bar above. */
+    .hero .button-quiet {
+        display: none;
+    }
+}
+
+/* ── Work cards with previews (home) ────────────────────────────────────── */
+/* The six main projects each open with a small drawn preview built from the
+   project's own numbers; the four smaller entries are plain tiles below. */
+
+.work {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+}
+
+.work-item.has-preview {
+    grid-column: span 4;
+    border-top-color: var(--screen, var(--band));
+}
+
+/* In the dark theme the previews sit darker than the cards, like screens. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --screen: #0d141b;
+    }
+}
+
+.pv-tag.pv-tag-left {
+    right: auto;
+    left: 12px;
+    top: 10px;
+    bottom: auto;
+}
+
+.work-item:not(.has-preview) {
+    grid-column: span 3;
+    padding: 12px 0 0;
+    border-top: 2px solid var(--ink);
+    background: none;
+}
+
+.work-item:not(.has-preview) h3 {
+    font-size: 1.05rem;
+}
+
+.work-item:not(.has-preview) p {
+    font-size: 0.92rem;
+    color: var(--steel);
+}
+
+.preview {
+    position: relative;
+    height: 150px;
+    margin: -18px -20px 6px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    background: var(--screen, var(--band));
+    color: var(--band-ink);
+    font-size: 0.82rem;
+    line-height: 1.3;
+    overflow: hidden;
+}
+
+.preview svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.preview text {
+    fill: var(--band-steel);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.preview .pv-small {
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.pv-cap {
+    color: var(--band-steel);
+}
+
+.pv-big {
+    color: var(--band-steel);
+}
+
+.pv-big b {
+    margin-right: 6px;
+    font-size: 1.7rem;
+    font-weight: 800;
+    font-stretch: var(--wide);
+    line-height: 1;
+    color: var(--band-ink);
+}
+
+.pv-tag {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    padding: 2px 8px;
+    background: var(--yellow);
+    color: var(--on-yellow);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+/* Pi0.5: latency before and after, to scale. */
+.pv-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    color: var(--band-steel);
+}
+
+.pv-bar b {
+    color: var(--band-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.pv-bar::after {
+    content: "";
+    grid-column: 1 / -1;
+    width: calc(var(--v) * 100%);
+    height: 8px;
+    background: var(--band-steel);
+    opacity: 0.45;
+}
+
+.pv-bar.is-hot::after {
+    background: var(--yellow);
+    opacity: 1;
+}
+
+.pv-bars .pv-big b {
+    font-size: 1.25rem;
+}
+
+/* PCB Agent: a board with its routed traces. */
+.pv-board {
+    fill: rgba(255, 255, 255, 0.03);
+    stroke: var(--band-steel);
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+}
+
+.pv-hole {
+    fill: none;
+    stroke: var(--band-steel);
+}
+
+.pv-chip {
+    fill: var(--band-line);
+    stroke: var(--band-steel);
+}
+
+.pv-pins {
+    stroke: var(--band-steel);
+    stroke-width: 2;
+}
+
+.pv-trace path {
+    fill: none;
+    stroke: var(--yellow);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.pv-pad {
+    fill: var(--yellow);
+}
+
+/* Agentic CSA: a question and the docs it finds. */
+.pv-field {
+    padding: 7px 10px;
+    border: 1px solid var(--band-steel);
+    border-radius: 3px;
+    color: var(--band-ink);
+}
+
+.pv-field::after {
+    content: "";
+    display: inline-block;
+    width: 1px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -2px;
+    background: var(--yellow);
+}
+
+.pv-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.pv-results li {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--band-steel);
+}
+
+.pv-results b {
+    margin-right: 6px;
+    color: var(--yellow);
+    font-weight: 650;
+}
+
+/* FIRST and K-12: one dot per donated board, 50 by 10. */
+.pv-dots {
+    height: 60px;
+    background-image: radial-gradient(circle, var(--yellow) 1.5px, transparent 1.9px);
+    background-size: calc(100% / 50) 6px;
+}
+
+/* Edge AI and the shooter: line drawings. */
+.pv-link {
+    stroke: var(--band-steel);
+    stroke-width: 2;
+    stroke-dasharray: 4 4;
+}
+
+.pv-node {
+    fill: none;
+    stroke: var(--band-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.pv-node.is-hot {
+    stroke: var(--yellow);
+}
+
+.pv-floor {
+    stroke: var(--band-line);
+    stroke-width: 2;
+}
+
+.pv-arc,
+.pv-arc-vac {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.pv-arc {
+    stroke: var(--yellow);
+}
+
+.pv-arc-vac {
+    stroke: var(--band-steel);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 5;
+}
+
+.pv-goal {
+    fill: none;
+    stroke: var(--band-ink);
+    stroke-width: 2;
+}
+
+.pv-ball {
+    fill: var(--yellow);
+}
+
+@media (max-width: 1000px) {
+    .work {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .work-item.has-preview,
+    .work-item:not(.has-preview) {
+        grid-column: span 3;
+    }
+}
+
+/* ── Preview motion (static/js/work-previews.js) ────────────────────────── */
+/* .animated: the script is running, so start from the first frame.
+   .play: the card is in view, so run it. */
+
+.animated .pv-trace path,
+.animated .pv-arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+.animated .pv-pad circle,
+.animated .pv-tag,
+.animated .pv-results li,
+.animated .pv-arc-vac,
+.animated .pv-small,
+.animated .pv-big {
+    opacity: 0;
+}
+
+.animated .pv-bar.is-hot::after {
+    width: 100%;
+}
+
+.animated .pv-dots {
+    clip-path: inset(0 100% 0 0);
+}
+
+.play .pv-trace path {
+    animation: pv-draw 0.9s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+.play .pv-trace path:nth-child(2) { animation-delay: 0.12s; }
+.play .pv-trace path:nth-child(3) { animation-delay: 0.24s; }
+.play .pv-trace path:nth-child(4) { animation-delay: 0.06s; }
+.play .pv-trace path:nth-child(5) { animation-delay: 0.18s; }
+.play .pv-trace path:nth-child(6) { animation-delay: 0.3s; }
+
+.play .pv-pad circle {
+    animation: pv-pop 0.3s ease forwards 1.1s;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.play .pv-tag {
+    animation: pv-pop 0.3s ease forwards 1.4s;
+}
+
+.play .pv-bar.is-hot::after {
+    animation: pv-shrink 1.3s cubic-bezier(0.3, 0, 0.2, 1) forwards 0.25s;
+}
+
+.play .pv-big {
+    animation: pv-fade 0.5s ease forwards 0.2s;
+}
+
+.play .pv-results li {
+    animation: pv-rise 0.35s ease forwards;
+}
+
+.play .pv-results li:nth-child(1) { animation-delay: 1.7s; }
+.play .pv-results li:nth-child(2) { animation-delay: 1.85s; }
+.play .pv-results li:nth-child(3) { animation-delay: 2s; }
+
+.play .pv-field::after {
+    animation: pv-blink 1s steps(1) infinite;
+}
+
+.play .pv-dots {
+    animation: pv-fill 1.4s steps(50) forwards 0.2s;
+}
+
+.play .pv-link {
+    animation: pv-flow 0.8s linear infinite;
+}
+
+.play .pv-small,
+.play .pv-arc-vac {
+    animation: pv-fade 0.5s ease forwards 0.3s;
+}
+
+.play .pv-arc {
+    animation: pv-draw 1.2s cubic-bezier(0.33, 1, 0.68, 1) forwards 0.2s;
+}
+
+@keyframes pv-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes pv-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes pv-fade {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pv-rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes pv-shrink {
+    to {
+        width: calc(var(--v) * 100%);
+    }
+}
+
+@keyframes pv-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes pv-fill {
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes pv-flow {
+    to {
+        stroke-dashoffset: -8;
+    }
+}
+
+/* ── Whole work card is a link ──────────────────────────────────────────── */
+/* The title link stretches over its card; links in the card text sit above
+   it and still go to their own places. */
+.work-item {
+    position: relative;
+    cursor: pointer;
+}
+
+.work-item h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.work-item h3 a:focus-visible {
+    outline: none;
+}
+
+.work-item h3 a:focus-visible::after {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}
+
+.work-item p a {
+    position: relative;
+    z-index: 2;
+}
+
+.work-item:hover h3 a {
+    background-size: 100% 100%;
+    color: var(--on-yellow);
 }

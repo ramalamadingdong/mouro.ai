@@ -50,7 +50,7 @@ interface GameStore {
   /** Broadcast a reaction to the opponent (throttled). */
   sendEmote: (emoji: string) => void;
   /** Show the opponent the turn being staged against state `version`. */
-  publishDraft: (version: number, steps: Step[]) => void;
+  publishDraft: (version: number, steps: Step[], selected: number | null) => void;
   reset: () => void;
 }
 
@@ -195,10 +195,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     void fbSendEmote(code, emoji);
   },
 
-  publishDraft: (version, steps) => {
+  publishDraft: (version, steps, selected) => {
     const code = get().code;
     if (!code) return;
-    void fbPublishDraft(code, version, steps);
+    void fbPublishDraft(code, version, steps, selected);
   },
 
   reset: () => {

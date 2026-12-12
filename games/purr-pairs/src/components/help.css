@@ -1,0 +1,39 @@
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  color: var(--text-muted);
+}
+
+.help strong {
+  color: var(--text);
+}
+
+.help__heading {
+  font-family: var(--font-display);
+  font-size: var(--size-md);
+  color: var(--text);
+}
+
+.help__tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+/* The picture in the text sits on a card-coloured disc, so it reads at night too. */
+.help__pic {
+  display: inline-flex;
+  width: 1.6em;
+  height: 1.6em;
+  vertical-align: middle;
+  border-radius: var(--radius-pill);
+  background: var(--card-face);
+}
+
+.help__pic .pic {
+  width: 100%;
+  height: 100%;
+}

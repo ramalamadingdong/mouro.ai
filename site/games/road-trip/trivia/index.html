@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Town Trivia — mouro.ai</title>
+<meta name="description" content="A road trip game: a funny question about every town you drive through, then guess what homes cost there.">
+<meta property="og:title" content="Town Trivia — mouro.ai">
+<meta property="og:description" content="A road trip game: a funny question about every town you drive through, then guess what homes cost there.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mouro.ai/games/road-trip/trivia/">
+<meta property="og:image" content="https://mouro.ai/static/share/town-trivia.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Town Trivia: a question for every town you cross into">
+<meta name="twitter:card" content="summary_large_image">
+<!-- A road trip game. Markup only: the styles and code are shared with the
+     other road trip games in ../app.css and ../app.js (privacy rules there). -->
+<link rel="manifest" href="/games/road-trip/trivia/manifest.webmanifest">
+<meta name="theme-color" content="#1a2230">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Town Trivia">
+<link rel="apple-touch-icon" href="/games/road-trip/trivia/icons/apple-touch-icon.png">
+<link rel="icon" href="/games/road-trip/trivia/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/games/road-trip/app.css">
+    <!-- Analytics (self-hosted Umami, cookieless): see site/static/js/analytics.js -->
+    <script defer src="https://mouro.ai/static/js/analytics.js"></script>
+</head>
+<body data-game="trivia">
+<main>
+  <header>
+    <h1><img src="/games/road-trip/trivia/icons/icon-192.png" alt="" width="34" height="34">Town Trivia</h1>
+    <a href="/games/#road-trip">← Road trip games</a>
+  </header>
+
+  <section id="setup" class="card" aria-labelledby="setup-title">
+    <h2 id="setup-title">A question for every town</h2>
+    <div class="road" aria-hidden="true"></div>
+    <p class="muted small">Each time you cross into a new town you get a question about it, then a guess at what homes cost there. Homes for sale near the car stay on screen. On quiet stretches it asks about towns within 25 miles. Just start it: it never asks where you’re going.</p>
+    <p class="muted small">The driver keeps their eyes on the road and doesn’t play.</p>
+    <label class="field">Who’s in the car?
+      <input type="text" id="people" placeholder="Sam, Alex, Jo" autocomplete="off" enterkeyhint="done">
+    </label>
+    <p class="muted small">Optional. With two or more names, each person gets their own score for the whole drive: whoever holds the phone taps each name under the answer that person picked.</p>
+    <div id="driveNote" hidden>
+      <p class="small" id="driveText"></p>
+      <button class="btn alt small" id="driveReset" type="button" style="margin-top:8px">Start a new drive instead</button>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="start" type="button">Start</button>
+    </div>
+    <select id="demoRoute" aria-label="Demo route">
+      <option value="Boulder, Colorado|Colorado Springs, Colorado">Boulder to Colorado Springs</option>
+      <option value="Phoenix, Arizona|Boulder, Colorado">Phoenix to Boulder</option>
+    </select>
+    <div class="row">
+      <button class="btn alt grow" id="demo" type="button">Demo drive</button>
+      <select id="speed" aria-label="Demo speed" style="width:auto">
+        <option value="10">10× speed</option>
+        <option value="30" selected>30× speed</option>
+        <option value="60">60× speed</option>
+      </select>
+    </div>
+    <p class="msg" id="setupMsg" role="status" aria-live="polite"></p>
+    <p class="muted small">Demo drive follows the chosen route at high speed, with no GPS, so you can try it at home. The questions are built from Wikidata and Wikipedia for whatever town you are in, anywhere.</p>
+  </section>
+  <section id="pastCard" class="card" hidden aria-labelledby="past-title">
+    <h2 id="past-title" class="label">Past games</h2>
+    <div class="history" id="history"></div>
+  </section>
+  <section id="trip" hidden>
+    <div class="card">
+      <div class="row">
+        <p class="grow where" id="where" aria-live="polite">Finding where we are…</p>
+        <button class="btn alt small" id="pause" type="button" hidden>Pause</button>
+        <button class="btn alt small" id="notify" type="button" aria-pressed="false">Notify me</button>
+        <button class="btn alt small" id="end" type="button">End</button>
+      </div>
+      <div class="progress" id="progress" aria-hidden="true"><i id="bar"></i></div>
+      <div class="dash">
+        <div><strong id="score">0</strong><span id="scoreLabel">Score</span></div>
+        <div><strong id="clock">0:00</strong><span>Trip time</span></div>
+        <div><strong id="left">–</strong><span id="leftLabel">To go</span></div>
+      </div>
+      <p class="msg" id="tripMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="peopleCard" hidden>
+      <p class="label">This drive</p>
+      <div class="history" id="peopleList"></div>
+    </div>
+  </section>
+  <section id="triviaCard" class="card" hidden aria-labelledby="trivia-title" aria-live="polite">
+    <p class="label">Town trivia</p>
+    <h2 id="trivia-title"></h2>
+    <p id="triviaQ"></p>
+    <div class="photo" id="triviaPhoto" hidden>
+      <img id="triviaImg" alt="A notable place in this town">
+      <div class="credit" id="triviaCredit"></div>
+    </div>
+    <div class="options" id="triviaOpts"></div>
+    <button class="btn" id="triviaReveal" type="button" hidden></button>
+    <div id="triviaAfter" hidden>
+      <p class="reveal" id="triviaResult"></p>
+      <p class="fact" id="triviaFact" style="margin-top:10px"></p>
+      <p class="fact" id="triviaLately" style="margin-top:8px" hidden></p>
+      <div class="listings" id="listings"></div>
+      <div class="row" style="margin-top:10px; align-items:center">
+        <p class="small grow"><a id="triviaLink" target="_blank" rel="noreferrer">Read more on Wikipedia</a></p>
+        <button class="btn small" id="triviaNext" type="button" hidden>Next question</button>
+      </div>
+    </div>
+    <p class="muted small" id="triviaWait"></p>
+  </section>
+  <section id="nearbyCard" class="card" hidden aria-labelledby="nearby-title">
+    <p class="label">Homes for sale near you</p>
+    <h2 id="nearby-title"></h2>
+    <p class="muted small" id="nearbyNote"></p>
+    <div class="listings" id="nearbyTiers"></div>
+    <button class="btn alt" id="nearbyMore" type="button" hidden></button>
+    <div class="listings" id="nearbyAll" hidden></div>
+    <p class="muted small" id="nearbySnap"></p>
+  </section>
+
+  <footer>
+    <span>Your location goes to OpenStreetMap to find the town you’re in, and, rounded to about a kilometre, to Wikidata to find towns nearby. To look up prices, the page then loads a file of home values for your state from mouro.ai, which tells mouro.ai the state but not where you are in it. For homes for sale, the page tells mouro.ai which square of the map you are in (about 35 miles across, or as small as 8 miles in built-up areas) and picks the homes near you on the phone itself; mouro.ai gets that square’s homes from RentCast and does not record who asked. Your exact position is never sent to mouro.ai, never shared with other players, and not saved on this phone. Past games keep only the date and score. If you type names, the phone keeps those names and their points until you end the drive. Separately, mouro.ai counts visits with cookie-free analytics: the page, the kind of device, and a rough area worked out from your internet address, never your GPS position.</span>
+    <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · facts from Wikidata and Wikipedia · home values: <a href="https://www.zillow.com/research/data/" target="_blank" rel="noreferrer">Zillow Home Value Index</a> (<span id="zhviMonth">monthly</span>) · homes for sale from <a href="https://www.rentcast.io/" target="_blank" rel="noreferrer">RentCast</a>, or where it has none, from <a href="https://www.zillow.com/" target="_blank" rel="noreferrer">Zillow</a> as listed on <span id="snapDate">the snapshot date</span>; some may have sold</span>
+  </footer>
+</main>
+<script src="/games/road-trip/app.js"></script>
+</body>
+</html>

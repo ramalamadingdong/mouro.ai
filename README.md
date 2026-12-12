@@ -3,18 +3,38 @@
 Everything behind **https://mouro.ai**: the personal site, the family games,
 and the small realtime server the games play through. One repo, one VPS.
 
+A new cat-themed multiplayer game is added every week; the ledger is
+[`games/WEEKLY.md`](games/WEEKLY.md). Only the newest weekly game is shown on
+the games hub; earlier ones stay live at their own URL.
+
 | Path | What | URL |
 |---|---|---|
-| [`site/`](site/) | Personal site (static HTML + CSS), plus the games hub and Sudoku — each a self-contained, installable page with its own look | `/`, `/projects/`, `/games/`, `/games/sudoku/` |
+| [`site/`](site/) | Personal site (static HTML + CSS), plus the games hub, Sudoku and the road trip games on the hub's second tab: Town Trivia (with home prices) and Photo Guess (live GPS, no destination needed) and Categories (optional car screen) — each a self-contained, installable page with its own look | `/`, `/projects/`, `/games/` (`#road-trip` for the second tab), `/games/sudoku/`, `/games/road-trip/{trivia,photo,categories}/` |
 | [`games/backgammon/`](games/backgammon/) | Two-player backgammon, Tawleh rules (Expo PWA, Expo Go on phones) | `/backgammon/` |
 | [`games/gin-rummy/`](games/gin-rummy/) | Two-player gin rummy (Expo PWA, Expo Go on phones) | `/gin-rummy/` |
 | [`games/yahtzee/`](games/yahtzee/) | 1–4 player Yahtzee (Vite PWA) | `/yahtzee/` |
 | [`games/holdem/`](games/holdem/) | 2–6 player Texas Hold'em online, or solo against computer cats (Vite PWA) | `/holdem/` |
+| [`games/blackjack/`](games/blackjack/) | Blackjack against a dealer cat: 2–8 players online, or solo with up to seven computer cats (Vite PWA) | `/blackjack/` |
+| [`games/mahjong/`](games/mahjong/) | Japanese (Riichi) and Hong Kong mahjong, four-handed or heads-up, online (cats fill empty seats) or vs computer cats, with lessons and a coach (Vite PWA) | `/mahjong/` |
 | [`games/dots/`](games/dots/) | 2–4 player Dots and Boxes online, or solo against computer cats (Vite PWA) | `/dots/` |
 | [`games/cat-cafe/`](games/cat-cafe/) | 2–4 player Cat Café (a tile-drafting puzzle) online, or solo against computer cats (Vite PWA) | `/cat-cafe/` |
+| [`games/pawprints/`](games/pawprints/) | Pawprints — weekly cat game, added Nov 15, 2026: 2–4 player five-in-a-row on a quilt online, or solo against computer cats (Vite PWA) | `/pawprints/` |
+| [`games/tabby-eights/`](games/tabby-eights/) | Tabby Eights — weekly cat game, added Nov 23, 2026: 2–4 player crazy eights with cat suits online, or solo against computer cats (Vite PWA) | `/tabby-eights/` |
+| [`games/tall-tails/`](games/tall-tails/) | Tall Tails — weekly cat game, added Nov 30, 2026: 2–4 player two-dice bluffing game (say what's under the cup, or a tall tale) online, or solo against computer cats (Vite PWA) | `/tall-tails/` |
+| [`games/purr-pairs/`](games/purr-pairs/) | Purr Pairs — weekly cat game, added Dec 6, 2026: 2–4 player memory game of pairs (turn two cards; a match is yours and you go again) online, or solo against computer cats (Vite PWA) | `/purr-pairs/` |
 | [`server/`](server/) | Realtime server: WebSocket + SQLite, enforces each game's rules | `/rt` |
 | [`packages/realtime/`](packages/realtime/) | `@mouro/realtime`, the client the games use | — |
 | [`infra/`](infra/) | Caddyfile, systemd unit, VPS provisioning, deploy activation | — |
+
+Anything that is not on the site gets `site/404.html` (Caddy `handle_errors`).
+
+Every page, project and game has a link-preview card (1200 × 630) in
+`site/static/share/`, drawn by `node scripts/render-share-cards.mjs` and
+committed. A preview ignores the `#fragment`, so each project also has a share
+address — `/projects/pcb-agent/`, `/projects/shooter-selector/`, … — that
+carries its own card and forwards to the write-up; the same script writes those
+pages. After changing a title or adding a page, edit the list in the script,
+run it, and point the page's `og:image` at its card.
 
 Old `/gin-rummey/…` links (the original spelling) redirect permanently to
 `/gin-rummy/…`, so invites already sent keep working.
@@ -108,5 +128,8 @@ everything else is rebuilt by a deploy.
 - Each game keeps its own `package.json` and lockfile (the Expo apps are pinned
   to SDK 54 for Expo Go on iPhone; yahtzee is on newer React). There are no npm
   workspaces on purpose — hoisting would mix React versions.
+- Every page and game loads the analytics tag (self-hosted Umami at `/stats`);
+  how to add it is in [`CLAUDE.md`](CLAUDE.md#analytics-required-on-every-new-page-and-game),
+  and `scripts/check-analytics.mjs` enforces it in CI.
 - Per-project notes for coding agents live in each folder's `AGENTS.md`;
   repo-wide ones in [`CLAUDE.md`](CLAUDE.md).
