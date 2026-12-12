@@ -49,6 +49,7 @@ before(async () => {
       { name: 'tabby-eights', rules: rules('games/tabby-eights/database.rules.json'), reap: ['rooms'] },
       { name: 'tall-tails', rules: rules('games/tall-tails/database.rules.json'), reap: ['rooms'] },
       { name: 'purr-pairs', rules: rules('games/purr-pairs/database.rules.json'), reap: ['rooms'] },
+      { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
     ],
@@ -1018,6 +1019,106 @@ describe('tall-tails rules', () => {
     const outsider = await player('tall-tails');
     await denied(set(state(outsider), away(outsider.uid)));
     await set(state(b), away(b.uid));
+  });
+});
+
+describe('knock-it-off rules', () => {
+  // A structurally valid GameState for `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the table is arbitrary.
+  const TABLE = 'a.05000700b.03000400c.07001000d.05001000e.03000900a.07000500';
+  const DONE = 'a005000030b103000400c007001000d105001000e003000900ax00000000';
+  const kioState = (uids, { version, toAct = null, phase, by, kind, round = 1, things, extra = {}, move = {} }) => ({
+    version,
+    config: { laps: 1 },
+    players: uids.map((uid, i) => ({ uid, name: `P${i}`, isHuman: true, sitOut: false, score: 0 })),
+    phase: phase ?? (toAct === null ? 'roundover' : 'playing'),
+    things: things ?? (toAct === null ? DONE : TABLE),
+    round,
+    starter: 0,
+    gameNo: 1,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat: 0, vx: 0, vy: 0, fell: 0, ...move },
+    ...extra,
+  });
+
+  async function room(code) {
+    const players = [];
+    for (let i = 0; i < 2; i++) players.push(await player('knock-it-off'));
+    const [host, guest] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    await update(ref(guest.db, `rooms/${code}`), { [`seats/${guest.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { host, guest, uids, state };
+  }
+
+  test('only the host writes the first state, a start with a real table', async () => {
+    const { host, guest, uids, state } = await room('KNA22');
+    await denied(set(state(guest), kioState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'paw' })));
+    await denied(set(state(host), kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', things: 'a.05000700' })));
+    await denied(set(state(host), kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', things: TABLE.replace('a.', 'z.') })));
+    await denied(set(state(host), { ...kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }), config: { laps: 3 } }));
+    // Exactly what the engine writes: an empty `before`, as the client sends it.
+    await set(state(host), kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', extra: { before: '' } }));
+  });
+
+  test('a paw comes from the player on turn, and every field is bounded', async () => {
+    const { host, guest, uids, state } = await room('KNB33');
+    await set(state(host), kioState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const paw = (over = {}) =>
+      kioState(uids, {
+        version: 2,
+        toAct: 0,
+        by: guest.uid,
+        kind: 'paw',
+        things: TABLE.replace('a.05000700', 'a105000040'),
+        extra: { before: TABLE },
+        move: { seat: 1, thing: 0, vx: 0, vy: -1100 },
+        ...over,
+      });
+    await denied(set(state(host), paw({ by: host.uid })));
+    await denied(set(state(guest), paw({ move: { seat: 1, thing: 0, vx: 0, vy: -1701 } })));
+    await denied(set(state(guest), paw({ move: { seat: 1, thing: 9, vx: 0, vy: -1100 } })));
+    await denied(set(state(guest), paw({ extra: { before: 'nonsense' } })));
+    await denied(set(state(guest), paw({ round: 2 })));
+    await denied(set(state(guest), paw({ version: 1 })));
+    await denied(set(state(guest), { ...paw(), junk: 1 }));
+    await denied(set(state(guest), { ...paw(), players: paw().players.map((p) => ({ ...p, score: -3 })) }));
+    await set(state(guest), paw());
+    // Now it is the host's turn; the guest may not paw again.
+    await denied(set(state(guest), paw({ version: 3, toAct: 1 })));
+  });
+
+  test('between rounds anyone seated lays the next table, and only the next one', async () => {
+    const { host, guest, uids, state } = await room('KNC44');
+    await set(state(host), kioState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await set(state(host), kioState(uids, { version: 2, by: host.uid, kind: 'paw', move: { thing: 5, vx: 0, vy: -1700, fell: 1 } }));
+    const stranger = await player('knock-it-off');
+    await denied(set(state(stranger), kioState(uids, { version: 3, toAct: 1, round: 2, by: stranger.uid, kind: 'next' })));
+    await denied(set(state(guest), kioState(uids, { version: 3, toAct: 1, round: 2, by: guest.uid, kind: 'rematch' })));
+    await denied(set(state(guest), kioState(uids, { version: 3, toAct: 1, round: 3, by: guest.uid, kind: 'next' })));
+    await denied(set(state(guest), kioState(uids, { version: 3, toAct: 1, round: 1, by: guest.uid, kind: 'paw' })));
+    await set(state(guest), kioState(uids, { version: 3, toAct: 1, round: 2, by: guest.uid, kind: 'next' }));
+    // After the last round: a rematch, not another round.
+    await set(state(guest), kioState(uids, { version: 4, phase: 'gameover', round: 2, by: guest.uid, kind: 'paw', move: { seat: 1, thing: 0, vx: 200, vy: 0 } }));
+    await denied(set(state(host), kioState(uids, { version: 5, toAct: 0, round: 3, by: host.uid, kind: 'next' })));
+    await set(state(host), { ...kioState(uids, { version: 5, toAct: 1, round: 1, by: host.uid, kind: 'rematch' }), gameNo: 2, starter: 1 });
+  });
+
+  test('away: another player paws for the one on turn only while their presence is gone', async () => {
+    const { host, guest, uids, state } = await room('KND55');
+    await set(state(host), kioState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const presence = ref(guest.db, `rooms/KND55/presence/${guest.uid}`);
+    await set(presence, serverTimestamp());
+    const away = kioState(uids, { version: 2, toAct: 0, by: host.uid, kind: 'away', extra: { before: TABLE }, move: { seat: 1, thing: 0, vx: 300, vy: 0 } });
+    await denied(set(state(host), away));
+    await remove(presence);
+    await set(state(host), away);
   });
 });
 
