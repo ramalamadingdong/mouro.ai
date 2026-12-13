@@ -33,6 +33,7 @@ are not weekly picks and never rotate off it.
 | Added | Game | Where | What |
 |---|---|---|---|
 | 2026-11-23 | Blackjack | `games/blackjack`, `/blackjack/` | Blackjack against a dealer cat for up to eight: 2–8 online, or you plus 0–7 computer cats (Vite) |
+| 2026-12-12 | Knock It Off | `games/knock-it-off`, `/knock-it-off/` | An original push-your-luck game (asked for by the owner, who wants original ideas rather than classics re-skinned): paw things towards the edge of a table, 1/3/5 points by how close they stop, and anything knocked off pays everyone else. 2–4 online, or you plus 1–3 computer cats (Vite) |
 | 2026-11-22 | Mahjong | `games/mahjong`, `/mahjong/` | Japanese (Riichi) and Hong Kong mahjong, four-handed or heads-up, online or vs computer cats, with lessons and a coach (Vite) |
 
 ## Weekly games

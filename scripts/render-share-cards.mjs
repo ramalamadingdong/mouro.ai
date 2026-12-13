@@ -227,6 +227,15 @@ const games = [
     icon: 'games/tall-tails/public/icons/icon-512.png',
   },
   {
+    name: 'knock-it-off',
+    title: 'Knock It Off',
+    text: 'Paw things to the edge of the table, but not off it. Play friends online, or the computer cats.',
+    tags: ['2–4 players', 'Online', 'vs computer cats'],
+    path: 'mouro.ai/knock-it-off',
+    a: '#2f8a86', b: '#17494a', ink: '#ffd49a',
+    icon: 'games/knock-it-off/public/icons/icon-512.png',
+  },
+  {
     name: 'purr-pairs',
     title: 'Purr Pairs',
     text: 'Turn over two cards: the same picture and they’re yours. Play friends online, or the computer cats.',
