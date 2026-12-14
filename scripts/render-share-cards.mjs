@@ -245,6 +245,15 @@ const games = [
     icon: 'games/purr-pairs/public/icons/icon-512.png',
   },
   {
+    name: 'kibble-bowls',
+    title: 'Kibble Bowls',
+    text: 'Scoop a bowl of kibble and drop it round the tray. Play a friend online, or a computer cat.',
+    tags: ['2 players', 'Online', 'vs a computer cat'],
+    path: 'mouro.ai/kibble-bowls',
+    a: '#2f8a82', b: '#123f3b', ink: '#ffcf8f',
+    icon: 'games/kibble-bowls/public/icons/icon-512.png',
+  },
+  {
     name: 'yahtzee',
     title: 'Yahtzee',
     text: 'Five dice, thirteen boxes. Up to four players on their own phones, or pass one around.',

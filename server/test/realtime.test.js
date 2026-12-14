@@ -49,6 +49,7 @@ before(async () => {
       { name: 'tabby-eights', rules: rules('games/tabby-eights/database.rules.json'), reap: ['rooms'] },
       { name: 'tall-tails', rules: rules('games/tall-tails/database.rules.json'), reap: ['rooms'] },
       { name: 'purr-pairs', rules: rules('games/purr-pairs/database.rules.json'), reap: ['rooms'] },
+      { name: 'kibble-bowls', rules: rules('games/kibble-bowls/database.rules.json'), reap: ['rooms'] },
       { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
@@ -1249,6 +1250,130 @@ describe('purr-pairs rules', () => {
     const outsider = await player('purr-pairs');
     await denied(set(state(outsider), away(outsider.uid)));
     await set(state(b), away(b.uid));
+  });
+});
+
+describe('kibble-bowls rules', () => {
+  // A structurally valid GameState for two `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the board is arbitrary.
+  const FRESH = '0404040404040004040404040400';
+  const OVER = '0000000000002400000000000024';
+  const bowlState = (uids, { version, toAct = null, by, kind, seat = 0, pit, count = 0, again = false, took = 0, seeds = 4, board, gameNo = 1, extra = {} }) => ({
+    version,
+    config: { seeds },
+    players: uids.map((uid, i) => ({ uid, name: `P${i}`, isHuman: true, sitOut: false })),
+    phase: toAct === null ? 'gameover' : 'playing',
+    board: board ?? (toAct === null ? OVER : FRESH),
+    starter: 0,
+    gameNo,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat, count, again, took, ...(pit === undefined ? {} : { pit }) },
+    ...extra,
+  });
+
+  async function room(code, seats = 2) {
+    const players = [];
+    for (let i = 0; i < seats; i++) players.push(await player('kibble-bowls'));
+    const [host] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    for (const p of players.slice(1)) {
+      await update(ref(p.db, `rooms/${code}`), { [`seats/${p.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    }
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { players, uids, state };
+  }
+
+  test('create and join: a waiting room is readable, a playing one only by its members', async () => {
+    const { players: [host, guest], uids, state } = await room('KBZ22');
+    const stranger = await player('kibble-bowls');
+    assert.equal((await get(ref(stranger.db, 'rooms/KBZ22/meta/status'))).val(), 'waiting');
+    await set(state(host), bowlState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await update(ref(host.db, 'rooms/KBZ22/meta'), { status: 'playing', updatedAt: serverTimestamp() });
+    await denied(get(ref(stranger.db, 'rooms/KBZ22')));
+    await denied(set(ref(stranger.db, `rooms/KBZ22/seats/${stranger.uid}`), `${Date.now()}|Late`));
+    assert.equal((await get(ref(guest.db, 'rooms/KBZ22/state/turnUid'))).val(), host.uid);
+  });
+
+  test('only the host writes the first state: a start, two players, a real kibble count', async () => {
+    const { players: [host, guest, third], uids, state } = await room('KBZ33', 3);
+    const two = uids.slice(0, 2);
+    await denied(set(state(guest), bowlState(two, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), bowlState(two, { version: 1, toAct: 0, by: host.uid, kind: 'sow' })));
+    await denied(set(state(host), bowlState(two, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), bowlState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', seeds: 5 })));
+    await denied(set(state(host), bowlState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' })));
+    await denied(set(state(host), bowlState([host.uid], { version: 1, toAct: 0, by: host.uid, kind: 'start' })));
+    await denied(set(state(host), bowlState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', board: FRESH + '00' })));
+    await denied(set(state(host), bowlState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', board: 'x' + FRESH.slice(1) })));
+    await set(state(host), bowlState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    // Seated but not dealt in: no moves at all.
+    await denied(set(state(third), bowlState(two, { version: 2, by: third.uid, kind: 'away', pit: 2, count: 4, toAct: 0, again: true })));
+  });
+
+  test('scooping: only the player on turn; every field is bounded', async () => {
+    const { players: [host, guest], uids, state } = await room('KBZ44');
+    await set(state(host), bowlState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    // Host scoops bowl 2: four kibble, the last in the dish — host goes again.
+    const free = (over = {}) =>
+      bowlState(uids, { version: 2, toAct: 0, by: host.uid, kind: 'sow', pit: 2, count: 4, again: true, board: '0404000505050104040404040400', ...over });
+    await denied(set(state(guest), free({ by: guest.uid })));
+    await denied(set(state(host), free({ pit: 6 })));
+    await denied(set(state(host), free({ pit: 13 })));
+    await denied(set(state(host), free({ count: 73 })));
+    await denied(set(state(host), free({ took: -1 })));
+    await denied(set(state(host), free({ seeds: 6 })));
+    await denied(set(state(host), free({ version: 1 })));
+    await denied(set(state(host), free({ kind: 'peek' })));
+    await denied(set(state(host), { ...free(), junk: 1 }));
+    await denied(set(state(host), { ...free(), turnUid: guest.uid }));
+    await denied(set(state(host), { ...free(), config: { seeds: 4, extra: 1 } }));
+    await denied(set(state(host), { ...free(), lastMove: { ...free().lastMove, extra: 1 } }));
+    await denied(set(state(host), { ...free(), players: free().players.map((p, i) => (i === 1 ? { ...p, uid: host.uid } : p)) }));
+    await set(state(host), free());
+    // Host scoops again; the turn passes to the guest.
+    await set(state(host), bowlState(uids, { version: 3, toAct: 1, by: host.uid, kind: 'sow', pit: 5, count: 5, board: '0404000505000206050505040400' }));
+    await denied(set(state(host), bowlState(uids, { version: 4, toAct: 0, by: host.uid, kind: 'sow', pit: 0, count: 4 })));
+    await denied(set(ref(guest.db, 'rooms/KBZ44/state/version'), 99));
+    await denied(set(ref(guest.db, 'rooms/KBZ44/state/board'), FRESH));
+    await set(state(guest), bowlState(uids, { version: 4, toAct: 0, by: guest.uid, kind: 'sow', seat: 1, pit: 7, count: 5, board: '0404000505000206000606060601' }));
+    const outsider = await player('kibble-bowls');
+    await denied(set(state(outsider), bowlState(uids, { version: 5, toAct: 1, by: outsider.uid, kind: 'sow', pit: 0, count: 4 })));
+  });
+
+  test('after the game, only a rematch, by a seated player, starts again', async () => {
+    const { players: [host, guest], uids, state } = await room('KBZ55');
+    await set(state(host), bowlState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await set(state(host), bowlState(uids, { version: 2, by: host.uid, kind: 'sow', pit: 5, count: 1 }));
+    const again = (by, over = {}) =>
+      bowlState(uids, { version: 3, toAct: 1, by, kind: 'rematch', seat: 1, gameNo: 2, ...over });
+    await denied(set(state(guest), again(guest.uid, { kind: 'sow', pit: 7, count: 4 })));
+    await denied(set(state(guest), again(guest.uid, { kind: 'start' })));
+    await denied(set(state(guest), again(guest.uid, { version: 2 })));
+    await denied(set(state(guest), again(guest.uid, { seeds: 6, board: '0606060606060006060606060600' })));
+    await set(state(guest), again(guest.uid));
+    // A move that is not a rematch may not change the game number.
+    await denied(set(state(guest), bowlState(uids, { version: 4, toAct: 0, by: guest.uid, kind: 'sow', seat: 1, pit: 7, count: 4, gameNo: 3 })));
+  });
+
+  test('away: the other player may scoop for the one on turn only while their presence is gone', async () => {
+    const { players: [host, guest], uids, state } = await room('KBZ66');
+    await set(state(host), bowlState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    const presence = ref(host.db, `rooms/KBZ66/presence/${host.uid}`);
+    const away = (by, over = {}) =>
+      bowlState(uids, { version: 2, toAct: 0, by, kind: 'away', pit: 2, count: 4, again: true, board: '0404000505050104040404040400', ...over });
+    await set(presence, serverTimestamp());
+    await denied(set(state(guest), away(guest.uid)));
+    await remove(presence);
+    await denied(set(state(guest), away(guest.uid, { kind: 'sow' })));
+    await denied(set(state(host), away(host.uid)));
+    const outsider = await player('kibble-bowls');
+    await denied(set(state(outsider), away(outsider.uid)));
+    await set(state(guest), away(guest.uid));
   });
 });
 
