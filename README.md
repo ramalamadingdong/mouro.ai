@@ -22,6 +22,7 @@ the games hub; earlier ones stay live at their own URL.
 | [`games/tabby-eights/`](games/tabby-eights/) | Tabby Eights — weekly cat game, added Nov 23, 2026: 2–4 player crazy eights with cat suits online, or solo against computer cats (Vite PWA) | `/tabby-eights/` |
 | [`games/tall-tails/`](games/tall-tails/) | Tall Tails — weekly cat game, added Nov 30, 2026: 2–4 player two-dice bluffing game (say what's under the cup, or a tall tale) online, or solo against computer cats (Vite PWA) | `/tall-tails/` |
 | [`games/purr-pairs/`](games/purr-pairs/) | Purr Pairs — weekly cat game, added Dec 6, 2026: 2–4 player memory game of pairs (turn two cards; a match is yours and you go again) online, or solo against computer cats (Vite PWA) | `/purr-pairs/` |
+| [`games/kibble-bowls/`](games/kibble-bowls/) | Kibble Bowls — weekly cat game, added Dec 13, 2026: two-player Kalah (the mancala sowing game) with kibble and food bowls, online or solo against a computer cat (Vite PWA) | `/kibble-bowls/` |
 | [`server/`](server/) | Realtime server: WebSocket + SQLite, enforces each game's rules | `/rt` |
 | [`packages/realtime/`](packages/realtime/) | `@mouro/realtime`, the client the games use | — |
 | [`infra/`](infra/) | Caddyfile, systemd unit, VPS provisioning, deploy activation | — |

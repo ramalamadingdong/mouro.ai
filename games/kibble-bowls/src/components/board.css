@@ -1,0 +1,281 @@
+/*
+ * The board: a wooden tray with six food bowls a side and a dish at each end.
+ *
+ * Every place carries its spot as custom properties from game-view.tsx:
+ * --a (1–8, along the board), --b (1–2, which side), --sb (rows a dish spans).
+ * Lying across (wide screens) --a is the column and --b the row; standing
+ * upright (phones) they swap, so one set of numbers serves both layouts.
+ */
+
+.tray {
+  padding: var(--space-md);
+  border-radius: var(--radius-xl);
+  background:
+    repeating-linear-gradient(
+      100deg,
+      transparent 0 18px,
+      var(--tray-grain) 18px 20px,
+      transparent 20px 41px
+    ),
+    linear-gradient(160deg, var(--tray), var(--tray-edge));
+  box-shadow:
+    inset 0 0 0 3px var(--tray-edge),
+    inset 0 2px 0 5px rgb(255 255 255 / 0.08),
+    0 6px 18px var(--shadow);
+  transition: box-shadow var(--dur-base) var(--ease);
+}
+
+.tray[data-myturn='true'] {
+  box-shadow:
+    inset 0 0 0 3px var(--accent-bright),
+    0 6px 18px var(--shadow);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(6, 1fr) 1.25fr;
+  grid-template-rows: auto auto;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.bowl,
+.dish {
+  grid-column: var(--a) / span 1;
+  grid-row: var(--b) / span var(--sb, 1);
+}
+
+@media (max-width: 599px) {
+  .board {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto repeat(6, auto) auto;
+    gap: 6px var(--space-md);
+  }
+
+  .bowl,
+  .dish {
+    grid-column: var(--b) / span var(--sb, 1);
+    grid-row: var(--a) / span 1;
+  }
+}
+
+/* ── Bowls ─────────────────────────────────────────────────────────────── */
+
+.bowl {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 76px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: default;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+@media (max-width: 599px) {
+  .bowl {
+    width: auto;
+    height: 62px;
+  }
+}
+
+.bowl-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bowl-art__shadow {
+  fill: rgb(30 15 5 / 0.35);
+}
+
+.bowl-art__rim {
+  fill: var(--bowl-rim);
+  stroke: var(--bowl-edge);
+  stroke-width: 2.5;
+}
+
+.bowl[data-seat='0'] .bowl-art__rim,
+.bowl[data-seat='1'] .bowl-art__rim {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.bowl-art__inside {
+  fill: var(--bowl-inside);
+  stroke: var(--bowl-edge);
+  stroke-width: 1.5;
+}
+
+.bowl-art__shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.kib {
+  stroke-width: 0.9;
+}
+
+.kib--a {
+  fill: var(--kibble-a);
+  stroke: var(--kibble-edge);
+}
+
+.kib--b {
+  fill: var(--kibble-b);
+  stroke: var(--kibble-edge);
+}
+
+.kib--c {
+  fill: var(--kibble-c);
+  stroke: var(--kibble-edge);
+}
+
+.bowl__count {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border-radius: var(--radius-pill);
+  background: var(--count-bg);
+  color: var(--count-text);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.55;
+  text-align: center;
+  z-index: 1;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.bowl[data-legal='true'] {
+  cursor: pointer;
+}
+
+.bowl[data-legal='true'] .bowl-art__rim {
+  stroke: var(--accent-bright);
+  stroke-width: 6;
+}
+
+.bowl[data-legal='true']:hover,
+.bowl[data-legal='true']:focus-visible {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.bowl[data-legal='true']:active {
+  transform: scale(0.97);
+}
+
+.bowl:focus-visible {
+  outline: 3px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+/* The bowl last scooped. */
+.bowl[data-from='true']::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px dashed var(--tray-mark);
+  pointer-events: none;
+}
+
+/* The place a kibble has just landed in, while a scoop is replayed. */
+.bowl[data-drop='true'],
+.dish[data-drop='true'] {
+  animation: drop-in 240ms var(--ease);
+}
+
+@keyframes drop-in {
+  40% {
+    transform: scale(1.08);
+    filter: brightness(1.15);
+  }
+}
+
+/* ── Dishes ────────────────────────────────────────────────────────────── */
+
+.dish {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 150px;
+  padding: var(--space-sm) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(ellipse at 50% 45%, var(--bowl-inside) 55%, var(--bowl-rim) 56%);
+  border: 4px solid var(--ink);
+  box-shadow: 0 3px 0 rgb(30 15 5 / 0.35);
+}
+
+@media (max-width: 599px) {
+  .dish {
+    flex-direction: row;
+    gap: var(--space-sm);
+    min-height: 64px;
+    padding: var(--space-xs) var(--space-lg);
+  }
+}
+
+.dish__heap {
+  width: 56px;
+  height: 56px;
+}
+
+@media (max-width: 599px) {
+  .dish__heap {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.heap-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dish__count {
+  font-family: var(--font-display);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-heavy);
+  color: var(--dish-text);
+  line-height: 1;
+}
+
+.dish__name {
+  max-width: 100%;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  color: var(--dish-text);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .dish__name {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bowl[data-drop='true'],
+  .dish[data-drop='true'] {
+    animation: none;
+  }
+}
