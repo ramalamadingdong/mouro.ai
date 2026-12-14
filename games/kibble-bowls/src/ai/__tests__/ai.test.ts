@@ -52,7 +52,7 @@ describe('cats', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
       for (const seeds of [3, 4, 6]) playGame([level, level], seeds, seeds);
     }
-  });
+  }, 60_000);
 
   test('take a free turn when one is there', () => {
     // From the opening, bowl 2 (four kibble) ends in the dish.
@@ -72,5 +72,6 @@ describe('cats', () => {
   test('medium beats easy, and hard beats medium, most of the time', () => {
     expect(wins('medium', 'easy', 20)).toBeGreaterThanOrEqual(14);
     expect(wins('hard', 'medium', 20)).toBeGreaterThanOrEqual(13);
-  });
+    // 40 searched games: over 5 s on a slow CI runner, well over vitest's default.
+  }, 60_000);
 });
