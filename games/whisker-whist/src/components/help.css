@@ -1,0 +1,37 @@
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  color: var(--text-muted);
+}
+
+.help strong {
+  color: var(--text);
+}
+
+.help__heading {
+  font-family: var(--font-display);
+  font-size: var(--size-md);
+  color: var(--text);
+}
+
+.help__tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+/* A suit mark in the text sits on a cream chip, so it reads at night too. */
+.help__suits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.help__suit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
