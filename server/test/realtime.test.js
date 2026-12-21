@@ -50,6 +50,7 @@ before(async () => {
       { name: 'tall-tails', rules: rules('games/tall-tails/database.rules.json'), reap: ['rooms'] },
       { name: 'purr-pairs', rules: rules('games/purr-pairs/database.rules.json'), reap: ['rooms'] },
       { name: 'kibble-bowls', rules: rules('games/kibble-bowls/database.rules.json'), reap: ['rooms'] },
+      { name: 'whisker-whist', rules: rules('games/whisker-whist/database.rules.json'), reap: ['rooms'] },
       { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
@@ -1372,6 +1373,154 @@ describe('kibble-bowls rules', () => {
     await denied(set(state(guest), away(guest.uid, { kind: 'sow' })));
     await denied(set(state(host), away(host.uid)));
     const outsider = await player('kibble-bowls');
+    await denied(set(state(outsider), away(outsider.uid)));
+    await set(state(guest), away(guest.uid));
+  });
+});
+
+describe('whisker-whist rules', () => {
+  // A structurally valid GameState for two `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the cards are arbitrary.
+  const HAND_A = 'fAfKfQfJfTf9f8f7f6f5f4f3f2';
+  const HAND_B = 'yAyKyQyJyTy9y8y7y6y5y4y3y2';
+  const STOCK = 'mAmKmQmJmTm9m8m7m6m5m4m3m2bAbKbQbJbTb9b8b7b6b5b4b3b2';
+  const whistState = (uids, { version, toAct = null, by, kind, seat = 0, card, took, target = 5, phase, hands = [HAND_A, HAND_B], shown = ['', ''], stock = STOCK, played, trick, leader = 0, round = 1, gameNo = 1, tricks = [0, 0], scores = [0, 0], extra = {} }) => ({
+    version,
+    config: { target },
+    players: uids.map((uid, i) => ({
+      uid, name: `P${i}`, isHuman: true, sitOut: false, tricks: tricks[i], score: scores[i],
+      ...(hands[i] ? { hand: hands[i] } : {}), ...(shown[i] ? { shown: shown[i] } : {}),
+    })),
+    phase: phase ?? (toAct === null ? 'handover' : 'playing'),
+    ...(stock ? { stock } : {}),
+    ...(played ? { played } : {}),
+    ...(trick ? { trick } : {}),
+    trump: 'm',
+    leader,
+    starter: 0,
+    round,
+    gameNo,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat, ...(card === undefined ? {} : { card }), ...(took === undefined ? {} : { took }) },
+    ...extra,
+  });
+
+  async function room(code, seats = 2) {
+    const players = [];
+    for (let i = 0; i < seats; i++) players.push(await player('whisker-whist'));
+    const [host] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    for (const p of players.slice(1)) {
+      await update(ref(p.db, `rooms/${code}`), { [`seats/${p.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    }
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { players, uids, state };
+  }
+
+  test('create and join: a waiting room is readable, a playing one only by its members', async () => {
+    const { players: [host, guest], uids, state } = await room('WWZ22');
+    const stranger = await player('whisker-whist');
+    assert.equal((await get(ref(stranger.db, 'rooms/WWZ22/meta/status'))).val(), 'waiting');
+    await set(state(host), whistState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await update(ref(host.db, 'rooms/WWZ22/meta'), { status: 'playing', updatedAt: serverTimestamp() });
+    await denied(get(ref(stranger.db, 'rooms/WWZ22')));
+    await denied(set(ref(stranger.db, `rooms/WWZ22/seats/${stranger.uid}`), `${Date.now()}|Late`));
+    assert.equal((await get(ref(guest.db, 'rooms/WWZ22/state/turnUid'))).val(), host.uid);
+    assert.equal((await get(ref(guest.db, 'rooms/WWZ22/state/players/1/hand'))).val(), HAND_B);
+  });
+
+  test('only the host writes the first state: a start, exactly two players, real cards', async () => {
+    const { players: [host, guest, third], uids, state } = await room('WWZ33', 3);
+    const two = uids.slice(0, 2);
+    await denied(set(state(guest), whistState(two, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'play' })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', target: 51 })));
+    await denied(set(state(host), whistState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', hands: [HAND_A, HAND_B, 'b2'] })));
+    await denied(set(state(host), whistState([host.uid], { version: 1, toAct: 0, by: host.uid, kind: 'start' })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', hands: [HAND_A + 'b2', HAND_B] })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', hands: ['f1' + HAND_A.slice(2), HAND_B] })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', stock: STOCK + STOCK.slice(0, 4) })));
+    await denied(set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start', extra: { trump: 'x' } })));
+    await set(state(host), whistState(two, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    // Seated but not dealt in: no moves at all.
+    await denied(set(state(third), whistState(two, { version: 2, toAct: 1, by: third.uid, kind: 'away', card: 'f2', trick: 'f2', hands: [HAND_A.slice(0, -2), HAND_B] })));
+  });
+
+  test('playing: only the player on turn; every field is bounded', async () => {
+    const { players: [host, guest], uids, state } = await room('WWZ44');
+    await set(state(host), whistState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    // Host leads the ace of fish; the guest is on turn.
+    const lead = (over = {}) =>
+      whistState(uids, { version: 2, toAct: 1, by: host.uid, kind: 'play', card: 'fA', trick: 'fA', hands: [HAND_A.slice(2), HAND_B], ...over });
+    await denied(set(state(guest), lead({ by: guest.uid })));
+    await denied(set(state(host), lead({ card: 'f1' })));
+    await denied(set(state(host), lead({ trick: 'fAfK' })));
+    await denied(set(state(host), lead({ tricks: [14, 0] })));
+    await denied(set(state(host), lead({ scores: [1001, 0] })));
+    await denied(set(state(host), lead({ target: 10 })));
+    await denied(set(state(host), lead({ version: 1 })));
+    await denied(set(state(host), lead({ kind: 'peek' })));
+    await denied(set(state(host), lead({ kind: 'deal' })));
+    await denied(set(state(host), lead({ gameNo: 2 })));
+    await denied(set(state(host), lead({ round: 2 })));
+    await denied(set(state(host), lead({ leader: 2 })));
+    await denied(set(state(host), { ...lead(), junk: 1 }));
+    await denied(set(state(host), { ...lead(), turnUid: host.uid }));
+    await denied(set(state(host), { ...lead(), config: { target: 5, extra: 1 } }));
+    await denied(set(state(host), { ...lead(), lastMove: { ...lead().lastMove, extra: 1 } }));
+    await denied(set(state(host), { ...lead(), players: lead().players.map((p, i) => (i === 1 ? { ...p, uid: host.uid } : p)) }));
+    await denied(set(state(host), { ...lead(), players: lead().players.map((p, i) => (i === 1 ? { ...p, peek: 1 } : p)) }));
+    await set(state(host), lead());
+    // Not the host's turn any more.
+    await denied(set(state(host), whistState(uids, { version: 3, toAct: 0, by: host.uid, kind: 'play', card: 'fK' })));
+    await denied(set(ref(guest.db, 'rooms/WWZ44/state/version'), 99));
+    await denied(set(ref(guest.db, 'rooms/WWZ44/state/trick'), 'y2'));
+    // The guest answers; the host took the trick and the face-up card.
+    await set(state(guest), whistState(uids, {
+      version: 3, toAct: 0, by: guest.uid, kind: 'play', seat: 1, card: 'y2', took: 'mA',
+      hands: [HAND_A.slice(2) + 'mA', HAND_B.slice(0, -2) + 'mK'], shown: ['mA', ''], stock: STOCK.slice(4), played: 'fAy2',
+    }));
+    const outsider = await player('whisker-whist');
+    await denied(set(state(outsider), whistState(uids, { version: 4, toAct: 1, by: outsider.uid, kind: 'play', card: 'fK' })));
+  });
+
+  test('between hands anyone seated deals; after the game only a rematch starts again', async () => {
+    const { players: [host, guest], uids, state } = await room('WWZ55');
+    await set(state(host), whistState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    const done = { hands: ['', ''], stock: '', played: HAND_A + HAND_B + STOCK, tricks: [8, 5] };
+    await set(state(host), whistState(uids, { version: 2, by: host.uid, kind: 'play', card: 'f2', scores: [2, 0], ...done }));
+    await denied(set(state(guest), whistState(uids, { version: 3, toAct: 1, by: guest.uid, kind: 'play', round: 2 })));
+    await denied(set(state(guest), whistState(uids, { version: 3, toAct: 1, by: guest.uid, kind: 'rematch', gameNo: 2 })));
+    await set(state(guest), whistState(uids, { version: 3, toAct: 1, by: guest.uid, kind: 'deal', seat: 1, round: 2, scores: [2, 0] }));
+    // Straight to the end of the game.
+    await set(state(guest), whistState(uids, { version: 4, by: guest.uid, kind: 'play', seat: 1, card: 'f2', round: 2, phase: 'gameover', scores: [5, 0], ...done }));
+    const again = (by, over = {}) =>
+      whistState(uids, { version: 5, toAct: 1, by, kind: 'rematch', seat: 1, gameNo: 2, ...over });
+    await denied(set(state(host), again(host.uid, { kind: 'deal', gameNo: 1, round: 3 })));
+    await denied(set(state(host), again(host.uid, { kind: 'start' })));
+    await denied(set(state(host), again(host.uid, { version: 4 })));
+    await denied(set(state(host), again(host.uid, { target: 10 })));
+    await set(state(host), again(host.uid));
+  });
+
+  test('away: the other player may play for the one on turn only while their presence is gone', async () => {
+    const { players: [host, guest], uids, state } = await room('WWZ66');
+    await set(state(host), whistState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    const presence = ref(host.db, `rooms/WWZ66/presence/${host.uid}`);
+    const away = (by, over = {}) =>
+      whistState(uids, { version: 2, toAct: 1, by, kind: 'away', card: 'f2', trick: 'f2', hands: [HAND_A.slice(0, -2), HAND_B], ...over });
+    await set(presence, serverTimestamp());
+    await denied(set(state(guest), away(guest.uid)));
+    await remove(presence);
+    await denied(set(state(guest), away(guest.uid, { kind: 'play' })));
+    await denied(set(state(host), away(host.uid)));
+    const outsider = await player('whisker-whist');
     await denied(set(state(outsider), away(outsider.uid)));
     await set(state(guest), away(guest.uid));
   });

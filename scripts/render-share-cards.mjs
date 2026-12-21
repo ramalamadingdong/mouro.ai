@@ -254,6 +254,15 @@ const games = [
     icon: 'games/kibble-bowls/public/icons/icon-512.png',
   },
   {
+    name: 'whisker-whist',
+    title: 'Whisker Whist',
+    text: 'Whist for two: win the good cards from the stock, then the last thirteen tricks. Play a friend online, or a computer cat.',
+    tags: ['2 players', 'Online', 'vs a computer cat'],
+    path: 'mouro.ai/whisker-whist',
+    a: '#2f6b5a', b: '#163a32', ink: '#ffd49a',
+    icon: 'games/whisker-whist/public/icons/icon-512.png',
+  },
+  {
     name: 'yahtzee',
     title: 'Yahtzee',
     text: 'Five dice, thirteen boxes. Up to four players on their own phones, or pass one around.',
