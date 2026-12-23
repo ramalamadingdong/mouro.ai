@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How I redesigned my house — Rami Mouro</title>
+    <meta name="description" content="How I have been using Claude since my house burned down: the contents list, a FreeCAD model, a feng shui redesign, renders, and the Home Assistant plan. Includes a 3D model you can walk through.">
+    <meta property="og:title" content="How I redesigned my house — Rami Mouro">
+    <meta property="og:description" content="How I have been using Claude since my house burned down: the contents list, a FreeCAD model, a feng shui redesign, renders, and the Home Assistant plan. Includes a 3D model you can walk through.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://mouro.ai/blog/rebuilding-with-ai/">
+    <meta property="og:site_name" content="Rami Mouro">
+    <meta property="og:image" content="https://mouro.ai/static/share/rebuilding-with-ai.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="How I redesigned my house">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#e7eaec" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#131b24" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/site.css">
+    <script type="importmap">
+        { "imports": { "three": "/static/vendor/three/three.module.min.js", "three/addons/": "/static/vendor/three/" } }
+    </script>
+    <!-- Analytics (self-hosted Umami, cookieless): see site/static/js/analytics.js -->
+    <script defer src="https://mouro.ai/static/js/analytics.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="wordmark" href="/">Rami Mouro</a>
+            <nav class="nav" aria-label="Main">
+                <a class="nav-link" href="/">Home</a>
+                <a class="nav-link" href="/projects/">Projects</a>
+                <a class="nav-link" href="/games/">Games</a>
+                <a class="nav-link" href="https://www.linkedin.com/in/rami-mouro/" target="_blank" rel="noreferrer">LinkedIn</a>
+                <a class="nav-link" href="https://github.com/ramalamadingdong" target="_blank" rel="noreferrer">GitHub</a>
+            </nav>
+        </div>
+    </header>
+    <main class="page" id="main">
+
+<article class="post">
+    <header class="post-header">
+        <p><a class="text-link" href="/">Back to home</a></p>
+        <h1>How I redesigned my house</h1>
+        <p class="post-deck">The contents list, FreeCAD, a lot of feng shui, and what I want to put in the walls.</p>
+        <p class="post-meta"><time datetime="2026-12-23">December 23, 2026</time>. 4 min read.</p>
+        <p class="stack"><span class="stack-label">Topics</span>AI Agents, FreeCAD, BIM, Blender, Home Assistant</p>
+    </header>
+
+    <figure class="house-tour" id="house" data-model="/static/model/house.glb" data-mode="poster">
+        <div class="tour-stage">
+            <img src="/static/img/house/poster.jpg" width="1600" height="1000" alt="Cutaway 3D model of the redesigned main floor: office, bedroom and bath on the left, open kitchen and living room on the right.">
+            <canvas tabindex="0" aria-label="3D model of the house. Pick a room, then use the arrow keys to walk." hidden></canvas>
+            <button class="button tour-start" type="button">Walk through the house</button>
+            <div class="tour-pad" role="group" aria-label="Walk">
+                <button type="button" data-move="ahead" aria-label="Walk forward">&uarr;</button>
+                <button type="button" data-move="left" aria-label="Turn left">&larr;</button>
+                <button type="button" data-move="back" aria-label="Walk back">&darr;</button>
+                <button type="button" data-move="right" aria-label="Turn right">&rarr;</button>
+            </div>
+        </div>
+        <div class="tour-views" role="group" aria-label="View" hidden>
+            <button type="button" data-view="upstairs">Upstairs</button>
+            <button type="button" data-view="downstairs">Downstairs</button>
+            <button type="button" data-view="entry">Entry</button>
+            <button type="button" data-view="living">Living room</button>
+            <button type="button" data-view="kitchen">Kitchen</button>
+            <button type="button" data-view="office">Office</button>
+            <button type="button" data-view="bedroom">Bedroom</button>
+            <button type="button" data-view="bath">Bath</button>
+            <button type="button" data-view="flex">Flex room</button>
+            <button type="button" data-view="guest">Guest room</button>
+        </div>
+        <figcaption>
+            <span class="tour-status" role="status">The redesigned house, exported from FreeCAD.</span>
+            Drag to look around. In a room, tap the floor to walk there, or use the arrow keys.
+        </figcaption>
+    </figure>
+
+    <div class="post-layout">
+    <nav class="post-toc" aria-label="Table of contents">
+        <h3>On this page</h3>
+        <ul class="post-toc-list">
+            <li><a href="#contents">The contents list</a></li>
+            <li><a href="#model">Getting the house into FreeCAD</a></li>
+            <li><a href="#macros">Macros</a></li>
+            <li><a href="#layout">Feng shui</a></li>
+            <li><a href="#bim">BIM and the kitchen</a></li>
+            <li><a href="#blender">Blender</a></li>
+            <li><a href="#package">The design package</a></li>
+            <li><a href="#home-assistant">Home Assistant</a></li>
+            <li><a href="#errors">It's not perfect</a></li>
+        </ul>
+    </nav>
+
+    <div class="post-body">
+    <div class="prose">
+        <p class="lede">
+            My house burned down this fall. It sucks about as much as you'd think. But I've been using Claude for pretty much everything since, and it's been a huge help, so I wanted to write down what we've been doing.
+        </p>
+        <p>
+            The house at the top of this page is the one I'm hoping to end up with. You can walk around in it.
+        </p>
+
+        <h2 id="contents">The contents list</h2>
+        <p>
+            After a fire you have to write down everything you owned, how old it was, and what it costs to replace. Everything. Mine is hundreds of lines long.
+        </p>
+        <p>
+            Claude went through my old orders, receipts and photos, looked up prices, and kept the list organized. I still had to sit there and remember what was in the closets, but I can't imagine doing the whole thing by hand.
+        </p>
+
+        <h2 id="model">Getting the house into FreeCAD</h2>
+        <p>
+            Then I started on the actual house. I gave Claude my old sketches and some plans and asked it to rebuild the place in <a href="https://www.freecad.org/" target="_blank" rel="noreferrer">FreeCAD</a>. It does it by writing Python, so when I want something moved I just say so and it rebuilds the model.
+        </p>
+        <p>
+            I could tell right away that the kitchen in the plans was wrong. So I went over there and measured, stud to stud since the drywall is gone, and sent Claude the numbers from my phone as I walked around. The kitchen turned out to be more than half a foot wider than the drawing.
+        </p>
+
+        <h2 id="macros">Macros</h2>
+        <p>
+            At first I had to close and reopen FreeCAD every time Claude changed something, which got old fast. I asked if there was a better way and it wrote me a macro that reloads the model and leaves the camera where I had it. Now I have a few of them. One shows a single floor, and another flips between two versions of the bathroom.
+        </p>
+
+        <h2 id="layout">Feng shui</h2>
+        <p>
+            Once the old house was in there, I had Claude make a copy and told it to feng shui the hell out of it. It could move walls, just not too many, and the plumbing had to stay more or less where it was.
+        </p>
+        <p>
+            I kind of hated the first upstairs layout. We went back and forth on the bedroom for a while. I wanted the bed on a different wall, it told me why that was worse, and then it came up with something I liked better. Where we ended up:
+        </p>
+        <ul>
+            <li>You can see the door from the bed, but you're not lined up with it, and the bathroom door doesn't point at the bed anymore.</li>
+            <li>The desk faces into the room and has a solid wall behind it.</li>
+            <li>The sofa backs up to a half wall instead of an open railing.</li>
+            <li>The front door opens right onto the stairs, which is bad feng shui, so I got a big fun chandelier out of it.</li>
+        </ul>
+
+        <figure class="post-figure">
+            <img src="/static/img/house/office.jpg" width="1280" height="800" loading="lazy" alt="Render of the office: a wood desk facing into the room, a full bookcase, a leather love seat and a ceiling fan.">
+            <figcaption>My office, if all goes well.</figcaption>
+        </figure>
+
+        <h2 id="bim">BIM and the kitchen</h2>
+        <p>
+            There's also a BIM version, which is basically the same model except the walls know they're walls and the doors know they're doors. It exports to IFC, so people who do this for a living can open it in their own software.
+        </p>
+        <p>
+            The kitchen has its own spreadsheet with every cabinet, panel and filler, plus sizes and prices, and that comes straight out of the model too.
+        </p>
+
+        <h2 id="blender">Blender</h2>
+        <p>
+            FreeCAD is great for figuring out if things fit, but it's not pretty. So Claude also sends the model to <a href="https://www.blender.org/" target="_blank" rel="noreferrer">Blender</a> and renders the rooms with real materials and lighting. It helps a lot to see a room from the sofa instead of from above. We've tried exterior colors that way too.
+        </p>
+
+        <figure class="post-figure">
+            <img src="/static/img/house/living.jpg" width="752" height="470" loading="lazy" alt="Render of the living room: a linear fireplace with a TV above it, a record player on a cabinet, and a blue glider chair.">
+            <figcaption>Part of the living room. This is an older render, so some of it has already changed.</figcaption>
+        </figure>
+
+        <h2 id="package">The design package</h2>
+        <p>
+            All of that gets bundled up for the contractor: floor plans, renders, the BIM files. It isn't a set of stamped drawings and everything still has to be checked on site, but at least I can point at what I'm talking about.
+        </p>
+
+        <h2 id="home-assistant">Home Assistant</h2>
+        <p>
+            The one upside of having no drywall is that you can run whatever wire you want. So I'm planning the smart home now: <a href="https://www.home-assistant.io/" target="_blank" rel="noreferrer">Home Assistant</a> on my own servers, with Z-Wave switches like I had before.
+        </p>
+        <p>
+            What I really want is a good voice assistant that runs at home. The plan is speech recognition on a Qualcomm Dragonwing board and a local model for the harder questions, and it has to be fast enough that it feels like a conversation. The light switches will still work if I break all of it.
+        </p>
+
+        <h2 id="errors">It's not perfect</h2>
+        <p>
+            Claude got plenty wrong. It put an exhaust vent inside the front porch and a shelf inside a wall. When I had it go back and check everything, it found a bunch of its own mistakes and told me which dimensions it had guessed. So check its work, and measure the stuff that matters yourself.
+        </p>
+        <p>
+            I still wouldn't have gotten anywhere near this far without it. I'll post more when there's a real house to show.
+        </p>
+    </div>
+    </div>
+    </div>
+
+    <p><a class="button button-quiet" href="/projects/">All projects</a></p>
+</article>
+
+<script type="module">
+    const root = document.getElementById('house');
+    const start = root.querySelector('.tour-start');
+    const status = root.querySelector('.tour-status');
+    start.addEventListener('click', async () => {
+        start.disabled = true;
+        start.textContent = 'Loading';
+        const canvas = root.querySelector('canvas');
+        try {
+            const { openTour } = await import('/static/js/house-tour.js');
+            canvas.hidden = false;
+            canvas.style.visibility = 'hidden';
+            window.houseTour = await openTour(root);
+            canvas.style.visibility = '';
+            root.querySelector('.tour-views').hidden = false;
+            root.querySelector('.tour-stage > img').hidden = true;
+            start.hidden = true;
+            canvas.focus({ preventScroll: true });
+        } catch (err) {
+            console.error(err);
+            canvas.hidden = true;
+            start.disabled = false;
+            start.textContent = 'Try again';
+            status.textContent = 'The 3D view could not load in this browser.';
+        }
+    });
+</script>
+
+<footer class="footer">
+    <div class="footer-cta">
+        <h2>Connect</h2>
+        <p>Open to collaboration, mentoring, and conversations about edge AI in robotics.</p>
+        <div class="button-row">
+            <a class="button" href="https://www.linkedin.com/in/rami-mouro/" target="_blank" rel="noreferrer">LinkedIn</a>
+            <a class="button button-quiet" href="https://github.com/ramalamadingdong" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+    </div>
+    <div class="footer-meta">
+        <nav class="footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/projects/">Projects</a>
+            <a href="/games/">Games</a>
+        </nav>
+        <p>© 2026 Rami Mouro</p>
+        <p>Static HTML, hosted on my own VPS</p>
+    </div>
+</footer>
+
+    </main>
+</body>
+</html>
