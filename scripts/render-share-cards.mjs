@@ -65,6 +65,14 @@ const pages = [
     path: 'mouro.ai/blog/pcb-design-with-ai',
     art: POSTER,
   },
+  {
+    name: 'rebuilding-with-ai',
+    label: 'Article',
+    title: "How I redesigned my house",
+    text: 'The contents list, a FreeCAD model, a feng shui redesign, and a 3D version you can walk through.',
+    path: 'mouro.ai/blog/rebuilding-with-ai',
+    art: 'site/static/img/house/poster.jpg',
+  },
 ];
 
 // One per write-up on /projects/. `id` is the write-up's anchor on that page.

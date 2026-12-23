@@ -1014,6 +1014,142 @@ img {
     background: var(--band);
 }
 
+.post-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* The 3D house in /blog/rebuilding-with-ai/ (static/js/house-tour.js). */
+.house-tour {
+    --tour-sky: #d3dce2;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+}
+
+.tour-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    max-height: 78vh;
+    width: 100%;
+    background: var(--tour-sky);
+    overflow: hidden;
+}
+
+.tour-stage canvas,
+.tour-stage > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.tour-stage canvas {
+    touch-action: none;
+    cursor: grab;
+}
+
+.tour-stage canvas:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: -3px;
+}
+
+.tour-start {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    border: 0;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.house-tour [hidden] {
+    display: none;
+}
+
+.tour-views,
+.tour-pad {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tour-views button,
+.tour-pad button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--plate);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.tour-views button:hover,
+.tour-views button[aria-pressed="true"] {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.tour-pad {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    gap: 4px;
+}
+
+.tour-pad button {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 1.1rem;
+    opacity: 0.88;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.tour-pad button[data-move="ahead"] {
+    grid-column: 2;
+}
+
+.tour-pad button[data-move="left"] {
+    grid-column: 1;
+}
+
+.house-tour:not([data-mode="walk"]) .tour-pad {
+    display: none;
+}
+
+.house-tour figcaption {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--steel);
+}
+
+@media (prefers-color-scheme: dark) {
+    .house-tour {
+        --tour-sky: #26333f;
+    }
+}
+
+@media (max-width: 600px) {
+    .tour-stage {
+        aspect-ratio: 4 / 5;
+    }
+}
+
 .post-figure figcaption {
     font-size: 0.9rem;
     line-height: 1.45;
