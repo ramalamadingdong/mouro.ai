@@ -11,6 +11,7 @@
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { CATS, type Difficulty } from '@/ai';
 import { RULES } from '@/engine';
 
 /**
@@ -30,7 +31,30 @@ export interface LastRoom {
  * blobs already out there, and zustand would rehydrate them straight into the
  * new type.
  */
-const PERSIST_VERSION = 1;
+const PERSIST_VERSION = 2;
+
+/** Setup for a game against the computer cats. */
+export interface CatTable {
+  /** 1..CATS.length. */
+  opponents: number;
+  difficulty: Difficulty;
+}
+
+const DEFAULT_CATS: CatTable = { opponents: 1, difficulty: 'medium' };
+
+/** Repair a stored setup: anything unreadable falls back to the default. */
+function catTable(raw: unknown): CatTable {
+  const old = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<CatTable>;
+  const { opponents, difficulty } = old;
+  return {
+    opponents:
+      typeof opponents === 'number' && Number.isInteger(opponents) && opponents >= 1 && opponents <= CATS.length
+        ? opponents
+        : DEFAULT_CATS.opponents,
+    difficulty:
+      difficulty === 'easy' || difficulty === 'medium' || difficulty === 'hard' ? difficulty : DEFAULT_CATS.difficulty,
+  };
+}
 
 /** Default roster for pass-and-play: one seat, the person holding the device. */
 const DEFAULT_LOCAL_PLAYERS = ['You'];
@@ -55,6 +79,8 @@ interface SettingsData {
   localPlayers: string[];
   /** Host's switch: list a waiting room to players on the same Wi-Fi. */
   showNearby: boolean;
+  /** Added in version 2. */
+  cats: CatTable;
 }
 
 interface SettingsState extends SettingsData {
@@ -63,6 +89,7 @@ interface SettingsState extends SettingsData {
   setMotion: (motion: boolean) => void;
   setLocalPlayers: (names: string[]) => void;
   setShowNearby: (on: boolean) => void;
+  setCats: (cats: CatTable) => void;
 }
 
 function defaults(): SettingsData {
@@ -72,6 +99,7 @@ function defaults(): SettingsData {
     motion: prefersMotion(),
     localPlayers: [...DEFAULT_LOCAL_PLAYERS],
     showNearby: true,
+    cats: DEFAULT_CATS,
   };
 }
 
@@ -117,6 +145,7 @@ function migrate(persisted: unknown, version: number): SettingsState {
     motion: typeof old.motion === 'boolean' ? old.motion : base.motion,
     localPlayers: localPlayers.length > 0 ? localPlayers : base.localPlayers,
     showNearby: old.showNearby !== false,
+    cats: catTable(old.cats),
   } as SettingsState;
 }
 
@@ -135,6 +164,7 @@ export const useSettingsStore = create<SettingsState>()(
       setMotion: (motion) => set({ motion }),
       setLocalPlayers: (names) => set({ localPlayers: names.slice(0, RULES.MAX_PLAYERS) }),
       setShowNearby: (showNearby) => set({ showNearby }),
+      setCats: (cats) => set({ cats }),
     }),
     {
       name: 'yahtzee-settings',
@@ -151,6 +181,7 @@ export const useSettingsStore = create<SettingsState>()(
         motion: s.motion,
         localPlayers: s.localPlayers,
         showNearby: s.showNearby,
+        cats: s.cats,
       }),
     },
   ),

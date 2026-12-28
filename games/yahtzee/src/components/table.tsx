@@ -27,6 +27,8 @@ import {
 // pull Firebase into the pass-and-play bundle and break offline play. With
 // `verbatimModuleSyntax` this line is erased entirely at compile time.
 import type { PresenceEntry } from '@/net/rooms';
+import { isCatUid } from '@/ai';
+import { Avatar } from '@/components/avatar';
 import { DiceTray } from '@/components/dice-tray';
 import { Scorecard } from '@/components/scorecard';
 import { Modal } from '@/components/modal';
@@ -42,6 +44,9 @@ export interface TableProps {
   pending: boolean;
   /** Actionable prose, already written for a human. Rendered verbatim. */
   error: string | null;
+  /** What just happened, above the turn banner. Only games against
+   *  the cats set it; an empty string keeps the line so the dice do not shift. */
+  note?: string;
   /** Online only; absent in pass-and-play, where everyone is at the table. */
   presence?: Record<string, PresenceEntry>;
   /**
@@ -70,6 +75,7 @@ export function Table({
   holds,
   pending,
   error,
+  note,
   presence,
   rematch,
   motion,
@@ -163,6 +169,7 @@ export function Table({
           role="status"
           aria-live="polite"
         >
+          {note !== undefined && <span className="table__note">{note || '\u00a0'}</span>}
           {bannerText({ state, myTurn, mySeat, onTurnName: onTurn?.name ?? 'Player', rollsLeft })}
         </p>
 
@@ -267,7 +274,10 @@ function Seats(props: {
             data-mine={seat === mySeat ? 'true' : undefined}
           >
             <span className="table__seat-name">{player.name}</span>
-            <span className="table__seat-total">{total}</span>
+            <span className="table__seat-score">
+              <span className="table__seat-total">{total}</span>
+              {isCatUid(player.uid) && <Avatar uid={player.uid} />}
+            </span>
             {away && <span className="table__seat-away">away</span>}
           </li>
         );

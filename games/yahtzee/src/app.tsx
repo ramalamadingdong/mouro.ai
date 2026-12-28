@@ -38,6 +38,7 @@ import { JoinRoute } from '@/routes/join';
 import { LobbyRoute } from '@/routes/lobby';
 import { GameRoute } from '@/routes/game';
 import { LocalRoute } from '@/routes/local';
+import { SoloRoute } from '@/routes/solo';
 
 /**
  * THE ONE OWNER OF THE ROOM SUBSCRIPTION.
@@ -110,6 +111,7 @@ const router = createBrowserRouter(
     },
 
     { path: '/local', element: <LocalRoute /> },
+    { path: '/solo', element: <SoloRoute /> },
 
     // Catch-all. `replace` so the bad URL does not stay on the history stack and
     // send the player straight back to it when they press Back.

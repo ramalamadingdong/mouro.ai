@@ -1,8 +1,8 @@
 /**
- * The front door. Three ways in: host a room, join one, or pass one phone
- * around the table.
+ * The front door. Four ways in: host a room, join one, play the computer cats,
+ * or pass one phone around the table.
  *
- * THE ONE RULE THIS SCREEN ENFORCES: pass-and-play is never gated. Hosting and
+ * THE ONE RULE THIS SCREEN ENFORCES: the cats and pass-and-play are never gated. Hosting and
  * joining need Firebase config AND a resolved anonymous uid, and both are
  * disabled until they have them. Pass-and-play touches no network at all
  * (localStore imports nothing from `@/fb`, not even transitively), so it must
@@ -91,8 +91,8 @@ export function HomeRoute() {
         <header className="home__header">
           <h1 className="home__wordmark">Yahtzee</h1>
           <p className="screen__subtitle">
-            Five dice, thirteen boxes, no sign-up. Play with friends on their own phones, or
-            pass one around the table.
+            Five dice, thirteen boxes, no sign-up. Play with friends on their own phones,
+            pass one around the table, or play against computer cats.
           </p>
         </header>
 
@@ -192,7 +192,14 @@ export function HomeRoute() {
             </p>
           )}
 
-          {/* NOT gated. See the header comment. */}
+          {/* These two are NOT gated. See the header comment. */}
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
+            onClick={() => navigate('/solo')}
+          >
+            Play the cats
+          </button>
           <button
             type="button"
             className="btn btn--secondary btn--block"
@@ -212,8 +219,8 @@ export function HomeRoute() {
         {!isOnlineConfigured && (
           <p className="notice">
             Online play is not available in this build — it ships without a Firebase project,
-            so there is no server to host a room on. <strong>Pass and play</strong> works
-            fully: it runs entirely on this device.
+            so there is no server to host a room on. <strong>Play the cats</strong> and{' '}
+            <strong>Pass and play</strong> work fully: they run entirely on this device.
           </p>
         )}
 

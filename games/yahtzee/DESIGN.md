@@ -14,7 +14,7 @@ Flag anything you'd rather have different and I'll rework it.
 | Player count | **1–4** | Yahtzee is naturally N-handed. Solo is just N=1, which falls out of the same reducer. |
 | Multiplayer shape | Room code + invite **link**, host creates, others join | Mirrors the gin rummy flow you already like. The link is the upgrade — gin rummy shares a bare 5-character code with no URL and makes the recipient retype it. |
 | Offline mode | **Pass-and-play** on one device (1–4 seats) | Same store shape as online, so one screen component drives both. |
-| Computer opponent | **Not yet** | Gin rummy has one. A decent Yahtzee AI is tractable (expected-value keep selection) but it's a separate chunk of work — say the word. |
+| Computer opponent | **1–3 cats, offline** | Added December 2026. Expected-value search over the current turn; see `src/ai/decide.ts`. |
 | Identity recovery | **Not yet built** | See the open question at the bottom; it's the one thing worth deciding before real games accumulate. |
 
 ## The core data model

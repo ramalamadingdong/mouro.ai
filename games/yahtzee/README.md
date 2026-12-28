@@ -8,6 +8,8 @@ A no-signup online Yahtzee, shipped as a static PWA at
   uid held in the browser.
 - **Pass-and-play.** One device, 1–4 seats, no network at all. It runs the same
   reducer and the same screens as an online game.
+- **Against computer cats.** One to three cats, three difficulty levels, no
+  network. `src/ai/` decides, `src/hooks/use-solo-driver.ts` paces the turns.
 - **Installable.** Add it to your home screen and it opens standalone. There is
   deliberately **no service worker**, so it will not launch offline — that trade
   buys never stranding a player on a stale cached bundle of a site that gets
@@ -123,8 +125,10 @@ and the server, and rsyncs the result to the VPS. See the root README.
 ```
 src/
   engine/     pure TS — no React, no network, no DOM. All the tests live here.
+  ai/         the computer cats — pure, depends only on engine/
   net/        config, realtime, auth, rooms, presence
-  store/      gameStore (online), localStore (pass-and-play), settingsStore
+  store/      gameStore (online), localStore (pass-and-play),
+              soloStore (against the cats), settingsStore
   theme/      tokens.css (:root custom properties) + tokens.ts (as const mirror)
   util/       seed.ts — crypto.getRandomValues, room codes
 public/       manifest.webmanifest, favicon.svg, icons/
