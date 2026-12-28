@@ -51,6 +51,7 @@ before(async () => {
       { name: 'purr-pairs', rules: rules('games/purr-pairs/database.rules.json'), reap: ['rooms'] },
       { name: 'kibble-bowls', rules: rules('games/kibble-bowls/database.rules.json'), reap: ['rooms'] },
       { name: 'whisker-whist', rules: rules('games/whisker-whist/database.rules.json'), reap: ['rooms'] },
+      { name: 'kitten-hop', rules: rules('games/kitten-hop/database.rules.json'), reap: ['rooms'] },
       { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
@@ -1523,6 +1524,123 @@ describe('whisker-whist rules', () => {
     const outsider = await player('whisker-whist');
     await denied(set(state(outsider), away(outsider.uid)));
     await set(state(guest), away(guest.uid));
+  });
+});
+
+describe('kitten-hop rules', () => {
+  // A structurally valid 8x8 GameState for `uids`, as the engine would write it.
+  // The rules bound shape and authority, not the game, so the kittens are arbitrary.
+  const empty = '.'.repeat(64);
+  const hopState = (uids, { version, toAct = null, by, kind, cells = empty, size = 8, turn = 0, path = '2425' }) => ({
+    version,
+    config: { size },
+    players: uids.map((uid, i) => ({ uid, name: `P${i}`, isHuman: true, sitOut: false })),
+    cells,
+    phase: toAct === null ? 'gameover' : 'playing',
+    starter: 0,
+    gameNo: 1,
+    turn,
+    ...(toAct === null ? { turnUid: '*' } : { toAct, turnUid: uids[toAct] }),
+    lastMove: { by, kind, seat: 0, ...(kind === 'hop' || kind === 'away' ? { path } : {}) },
+  });
+
+  async function room(code, seats = 3) {
+    const players = [];
+    for (let i = 0; i < seats; i++) players.push(await player('kitten-hop'));
+    const [host] = players;
+    const now = Date.now();
+    await set(ref(host.db, `rooms/${code}`), {
+      meta: { host: host.uid, status: 'waiting', createdAt: now, updatedAt: now },
+      seats: { [host.uid]: `${now}|Host` },
+    });
+    for (const p of players.slice(1)) {
+      await update(ref(p.db, `rooms/${code}`), { [`seats/${p.uid}`]: `${now}|Guest`, 'meta/updatedAt': serverTimestamp() });
+    }
+    const uids = players.map((p) => p.uid);
+    const state = (p) => ref(p.db, `rooms/${code}/state`);
+    return { players, uids, state };
+  }
+
+  test('create and join: a waiting room is readable, a playing one only by its members', async () => {
+    const { players: [host, guest], uids, state } = await room('KHP22', 2);
+    const stranger = await player('kitten-hop');
+    assert.equal((await get(ref(stranger.db, 'rooms/KHP22/meta/status'))).val(), 'waiting');
+    await set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await update(ref(host.db, 'rooms/KHP22/meta'), { status: 'playing', updatedAt: serverTimestamp() });
+    await denied(get(ref(stranger.db, 'rooms/KHP22')));
+    await denied(set(ref(stranger.db, `rooms/KHP22/seats/${stranger.uid}`), `${Date.now()}|Late`));
+    assert.equal((await get(ref(guest.db, 'rooms/KHP22/state/turnUid'))).val(), host.uid);
+  });
+
+  test('only the host writes the first state, and it must be a start', async () => {
+    const { players: [host, guest], uids, state } = await room('KHP33', 2);
+    await denied(set(state(guest), hopState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'hop' })));
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: guest.uid, kind: 'start' })));
+    // The rug must be size x size, and only 8 or 10.
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', cells: '.'.repeat(63) })));
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', size: 9, cells: '.'.repeat(81) })));
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', size: 12, cells: '.'.repeat(144) })));
+    // The turn count is required and bounded.
+    const { turn: _turn, ...noTurn } = hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' });
+    await denied(set(state(host), noTurn));
+    await denied(set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start', turn: 401 })));
+    await set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+  });
+
+  test('only the player on turn plays; version rises; the shape is closed', async () => {
+    const { players: [host, a, b], uids, state } = await room('KHP44');
+    await set(state(host), hopState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const played = '.'.repeat(25) + '1' + '.'.repeat(38);
+    await denied(set(state(b), hopState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'hop', cells: played })));
+    await denied(set(state(host), hopState(uids, { version: 2, toAct: 2, by: host.uid, kind: 'hop', cells: played })));
+    await denied(set(state(a), hopState(uids, { version: 1, toAct: 2, by: a.uid, kind: 'hop', cells: played })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'hop', cells: played })));
+    await denied(set(state(a), { ...hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played }), turnUid: a.uid }));
+    await denied(set(state(a), { ...hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played }), junk: 1 }));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played.replace('1', 'x') })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played.replace('1', '4') })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'rematch', cells: played })));
+    // The rug cannot change size mid-game.
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', size: 10, cells: '1' + '.'.repeat(99) })));
+    // The path is two digits a square, at least two squares, at most fifty.
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played, path: '24' })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played, path: '24x5' })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played, path: '242' })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played, path: '01'.repeat(51) })));
+    await denied(set(state(a), { ...hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played }), lastMove: { by: a.uid, kind: 'paw', seat: 0, path: '2425' } }));
+    await set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'hop', cells: played }));
+    await denied(set(ref(b.db, 'rooms/KHP44/state/cells'), '2'.repeat(64)));
+    await denied(set(ref(b.db, 'rooms/KHP44/state/turn'), 0));
+    await denied(set(ref(b.db, 'rooms/KHP44/state/version'), 99));
+    const outsider = await player('kitten-hop');
+    await denied(set(state(outsider), hopState(uids, { version: 3, toAct: 0, by: outsider.uid, kind: 'hop', cells: played })));
+  });
+
+  test('after the game any seated player may start a rematch, and only a rematch', async () => {
+    const { players: [host, a, b], uids, state } = await room('KHP55');
+    await set(state(host), hopState(uids, { version: 1, toAct: 0, by: host.uid, kind: 'start' }));
+    await set(state(host), hopState(uids, { version: 2, by: host.uid, kind: 'hop', cells: '0' + '.'.repeat(63) })); // game over
+    await denied(set(state(b), hopState(uids, { version: 3, toAct: 1, by: b.uid, kind: 'hop' })));
+    await remove(ref(a.db, `rooms/KHP55/seats/${a.uid}`));
+    await denied(set(state(a), hopState(uids, { version: 3, toAct: 1, by: a.uid, kind: 'rematch' })));
+    await denied(set(state(b), hopState(uids, { version: 2, toAct: 1, by: b.uid, kind: 'rematch' })));
+    await set(state(b), hopState(uids, { version: 3, toAct: 1, by: b.uid, kind: 'rematch' }));
+  });
+
+  test('away: another player may move for the one on turn only while their presence is gone', async () => {
+    const { players: [host, a, b], uids, state } = await room('KHP66');
+    await set(state(host), hopState(uids, { version: 1, toAct: 1, by: host.uid, kind: 'start' }));
+    const presence = ref(a.db, `rooms/KHP66/presence/${a.uid}`);
+    await set(presence, serverTimestamp());
+    const cells = '.'.repeat(25) + '1' + '.'.repeat(38);
+    await denied(set(state(b), hopState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'away', cells })));
+    await remove(presence);
+    await denied(set(state(b), hopState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'hop', cells })));
+    await denied(set(state(a), hopState(uids, { version: 2, toAct: 2, by: a.uid, kind: 'away', cells })));
+    const outsider = await player('kitten-hop');
+    await denied(set(state(outsider), hopState(uids, { version: 2, toAct: 2, by: outsider.uid, kind: 'away', cells })));
+    await set(state(b), hopState(uids, { version: 2, toAct: 2, by: b.uid, kind: 'away', cells }));
   });
 });
 

@@ -1,0 +1,206 @@
+/* The rug. Seat colours come from --ink-N / --wash-N in tokens.css. */
+
+.rug {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Never taller than the screen leaves room for: the players above and the
+     status and hint below. `svh` so the iOS address bar is accounted for. */
+  max-height: calc(100svh - 16rem);
+  min-height: 0;
+  touch-action: manipulation;
+  overflow: visible;
+}
+
+[data-seat='0'] { --ink: var(--ink-0); --wash: var(--wash-0); }
+[data-seat='1'] { --ink: var(--ink-1); --wash: var(--wash-1); }
+[data-seat='2'] { --ink: var(--ink-2); --wash: var(--wash-2); }
+[data-seat='3'] { --ink: var(--ink-3); --wash: var(--wash-3); }
+
+.rug__fringe {
+  fill: var(--rug-b);
+  stroke: var(--rug-trim);
+  stroke-width: 3;
+  stroke-dasharray: 3 5;
+}
+
+.rug__square {
+  fill: var(--rug-a);
+}
+
+.rug__square--b {
+  fill: var(--rug-b);
+}
+
+/* Each corner's bed, a cushion in the colour of the family heading there. */
+.rug__bed rect {
+  fill: var(--wash);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  stroke-opacity: 0.55;
+}
+
+/* ── Kittens ────────────────────────────────────────────────────────────── */
+
+.kitten__head,
+.kitten__ear {
+  fill: var(--ink);
+  stroke: var(--kitten-line);
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+
+.kitten__inner {
+  fill: var(--kitten-pink);
+}
+
+/* A different marking per seat, so colour is never the only cue. */
+.kitten__mark {
+  fill: var(--kitten-mark);
+}
+
+.kitten__mark--line path {
+  fill: none;
+  stroke: var(--kitten-mark);
+  stroke-width: 0.045;
+  stroke-linecap: round;
+}
+
+.kitten[data-seat='1'] {
+  --kitten-mark: var(--kitten-mark-1);
+}
+
+.kitten__eye {
+  fill: var(--kitten-eye);
+}
+
+.kitten__pupil {
+  fill: var(--kitten-pupil);
+}
+
+.kitten__nose {
+  fill: var(--kitten-pink);
+}
+
+.kitten__whisker {
+  fill: none;
+  stroke: var(--kitten-mark);
+  stroke-width: 0.018;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.kitten--ghost {
+  opacity: 0.45;
+}
+
+/* Kittens fade in when they are put in their baskets for a new game only;
+   a kitten that has just landed must not flicker. */
+.rug--fresh .rug__kitten {
+  animation: rug-in var(--dur-slow) var(--ease) both;
+}
+
+/* Opacity only: a CSS transform here would replace the SVG translate. */
+@keyframes rug-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.rug__kitten--mover {
+  transition: transform var(--hop-ms) ease-in-out;
+}
+
+/* Each hop is a little bound: the inner group scales, the outer one moves. */
+.rug__kitten--hopping .rug__bounce {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rug-bound var(--hop-ms) ease-in-out both;
+}
+
+@keyframes rug-bound {
+  50% {
+    transform: scale(1.22) translateY(-0.08px);
+  }
+}
+
+.rug__kitten--chosen .kitten {
+  filter: drop-shadow(0 0 0.06px var(--text));
+}
+
+.rug__chosen {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  animation: rug-chosen 1.2s ease-in-out infinite;
+}
+
+@keyframes rug-chosen {
+  50% {
+    stroke-opacity: 0.4;
+  }
+}
+
+/* The last move: a dotted trail through every square the kitten touched. */
+.rug__trail polyline {
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 11;
+  opacity: 0.7;
+}
+
+.rug__trail circle {
+  fill: var(--ink);
+  opacity: 0.45;
+}
+
+/* Squares the chosen kitten can reach: a dot for a step, a ring for a hop. */
+.rug__target {
+  fill: var(--accent);
+  opacity: 0.8;
+  animation: rug-in var(--dur-base) var(--ease) both;
+}
+
+.rug__target--hop {
+  fill: var(--page-deep);
+  stroke: var(--accent);
+  stroke-width: 6;
+  opacity: 0.95;
+}
+
+.rug__hits rect {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.rug__hits rect[data-kind='kitten'],
+.rug__hits rect[data-kind='target'] {
+  cursor: pointer;
+}
+
+.rug__hits rect:focus-visible {
+  fill: var(--line-hint);
+}
+
+@media (hover: hover) {
+  .rug__hits rect[data-kind='target']:hover,
+  .rug__hits rect[data-kind='kitten']:hover {
+    fill: var(--line-hint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rug--fresh .rug__kitten,
+  .rug__kitten--hopping .rug__bounce,
+  .rug__chosen,
+  .rug__target {
+    animation: none;
+  }
+  .rug__kitten--mover {
+    transition: none;
+  }
+}

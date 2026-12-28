@@ -24,6 +24,7 @@ the games hub; earlier ones stay live at their own URL.
 | [`games/purr-pairs/`](games/purr-pairs/) | Purr Pairs — weekly cat game, added Dec 6, 2026: 2–4 player memory game of pairs (turn two cards; a match is yours and you go again) online, or solo against computer cats (Vite PWA) | `/purr-pairs/` |
 | [`games/kibble-bowls/`](games/kibble-bowls/) | Kibble Bowls — weekly cat game, added Dec 13, 2026: two-player Kalah (the mancala sowing game) with kibble and food bowls, online or solo against a computer cat (Vite PWA) | `/kibble-bowls/` |
 | [`games/whisker-whist/`](games/whisker-whist/) | Whisker Whist — weekly cat game, added Dec 20, 2026: German whist for two with a cat deck (win the face-up stock cards with the first thirteen tricks, then the last thirteen count), online or solo against a computer cat (Vite PWA) | `/whisker-whist/` |
+| [`games/kitten-hop/`](games/kitten-hop/) | Kitten Hop — weekly cat game, added Dec 27, 2026: 2–4 player race game (Halma: step, or hop over kittens in long chains, to fill the cat bed in the far corner) online, or solo against computer cats (Vite PWA) | `/kitten-hop/` |
 | [`server/`](server/) | Realtime server: WebSocket + SQLite, enforces each game's rules | `/rt` |
 | [`packages/realtime/`](packages/realtime/) | `@mouro/realtime`, the client the games use | — |
 | [`infra/`](infra/) | Caddyfile, systemd unit, VPS provisioning, deploy activation | — |

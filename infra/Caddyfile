@@ -14,6 +14,7 @@
 #   /purr-pairs/       Purr Pairs SPA (Vite)        /srv/mouro.ai/purr-pairs
 #   /kibble-bowls/     Kibble Bowls SPA (Vite)      /srv/mouro.ai/kibble-bowls
 #   /whisker-whist/    Whisker Whist SPA (Vite)     /srv/mouro.ai/whisker-whist
+#   /kitten-hop/       Kitten Hop SPA (Vite)        /srv/mouro.ai/kitten-hop
 #   /knock-it-off/     Knock It Off SPA (Vite)      /srv/mouro.ai/knock-it-off
 #   /mahjong/          Mahjong SPA (Vite)           /srv/mouro.ai/mahjong
 #   /rt                realtime server (WebSocket)  127.0.0.1:8787
@@ -46,7 +47,7 @@ www.mouro.ai {
 	}
 
 	# Content-hashed build output can be cached forever.
-	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|kibble-bowls|whisker-whist|knock-it-off|mahjong)/assets/
+	@hashed path_regexp hashed ^/(backgammon|gin-rummy)/_expo/static/|^/(yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|kibble-bowls|whisker-whist|kitten-hop|knock-it-off|mahjong)/assets/
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	# ── analytics (Umami, set up by infra/umami-setup.sh) ───────────────────
@@ -152,6 +153,12 @@ www.mouro.ai {
 	redir /whisker-whist /whisker-whist/ permanent
 	handle /whisker-whist/* {
 		try_files {path} /whisker-whist/index.html
+		file_server
+	}
+
+	redir /kitten-hop /kitten-hop/ permanent
+	handle /kitten-hop/* {
+		try_files {path} /kitten-hop/index.html
 		file_server
 	}
 

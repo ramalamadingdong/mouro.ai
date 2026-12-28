@@ -271,6 +271,15 @@ const games = [
     icon: 'games/whisker-whist/public/icons/icon-512.png',
   },
   {
+    name: 'kitten-hop',
+    title: 'Kitten Hop',
+    text: 'Hop your kittens across the rug to the cat bed in the far corner. Play up to three friends online, or the computer cats.',
+    tags: ['2–4 players', 'Online', 'vs computer cats'],
+    path: 'mouro.ai/kitten-hop',
+    a: '#b0612a', b: '#5a2c10', ink: '#ffe0a8',
+    icon: 'games/kitten-hop/public/icons/icon-512.png',
+  },
+  {
     name: 'yahtzee',
     title: 'Yahtzee',
     text: 'Five dice, thirteen boxes. Up to four players on their own phones, or pass one around.',
