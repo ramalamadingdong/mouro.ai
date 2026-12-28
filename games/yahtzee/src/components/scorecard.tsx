@@ -18,32 +18,8 @@
 
 import { LOWER_CATEGORIES, RULES, UPPER_CATEGORIES, breakdown, previewFor } from '@/engine';
 import type { Category, GameState, Seat } from '@/engine';
+import { CATEGORY_LABELS } from './category-labels';
 import './scorecard.css';
-
-/**
- * Human labels.
- *
- * Kept private because the file contract for this component lists only the
- * component itself, and exporting a non-component from a component module also
- * breaks React Fast Refresh. If another screen needs to name a category (the
- * game log narrating `lastMove`, say), lift this table into its own module
- * rather than re-typing it — thirteen strings in two places will drift.
- */
-const CATEGORY_LABELS: Record<Category, string> = {
-  ones: 'Ones',
-  twos: 'Twos',
-  threes: 'Threes',
-  fours: 'Fours',
-  fives: 'Fives',
-  sixes: 'Sixes',
-  threeKind: 'Three of a kind',
-  fourKind: 'Four of a kind',
-  fullHouse: 'Full house',
-  smallStraight: 'Small straight',
-  largeStraight: 'Large straight',
-  yahtzee: 'Yahtzee',
-  chance: 'Chance',
-};
 
 /** The fixed-value boxes, shown as a hint so nobody has to remember them. */
 const CATEGORY_HINTS: Partial<Record<Category, string>> = {

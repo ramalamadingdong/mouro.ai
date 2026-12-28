@@ -52,6 +52,13 @@ It runs in plain Node, which is why it's the only layer tested heavily.
   test failure reproducible, and keeps the replay-analytics door open.
   `crypto.getRandomValues` lives in `src/util/seed.ts`, outside the engine.
 
+## The computer cats
+
+`src/ai/` depends only on the engine and returns a decision without a seed, so a
+cat can never see a roll before it chooses. Timing lives in `src/pace.ts` and
+`src/hooks/use-solo-driver.ts`, never in the AI. If you change how a level plays,
+re-measure its average score: the levels are meant to sit near 155, 215 and 240.
+
 ## Things that have specific reasons
 
 - **A scorecard cell of `0` is a USED box** (a scratched category), not an empty

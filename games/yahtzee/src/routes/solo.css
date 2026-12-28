@@ -1,0 +1,41 @@
+/* Setup for a game against the cats. */
+
+.solo {
+  max-width: 26rem;
+}
+
+.solo__cats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.solo__cat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--felt-raised);
+}
+
+/* Cats beyond the chosen number stay listed, greyed, so the choice shows who
+   is being left out. */
+.solo__cat[data-in='false'] {
+  opacity: 0.35;
+}
+
+.solo__cat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.solo__cat-name {
+  font-weight: var(--weight-bold);
+}
+
+.solo__cat-blurb {
+  font-size: var(--size-sm);
+  color: var(--text-muted);
+}

@@ -1,0 +1,18 @@
+/* A light disc, so the black cat does not vanish into the table. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #fff6e2, #e3d2ad 75%);
+}
+
+.avatar__art {
+  width: 92%;
+  height: 92%;
+  /* The face is drawn low in its box to leave room for the ears. */
+  margin-top: 2%;
+}
