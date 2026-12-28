@@ -37,6 +37,7 @@ const icons = [
   ['games/purr-pairs/public/icons/icon.svg', web('games/purr-pairs/public/icons')],
   ['games/kibble-bowls/public/icons/icon.svg', web('games/kibble-bowls/public/icons')],
   ['games/whisker-whist/public/icons/icon.svg', web('games/whisker-whist/public/icons')],
+  ['games/kitten-hop/public/icons/icon.svg', web('games/kitten-hop/public/icons')],
   ['games/knock-it-off/public/icons/icon.svg', web('games/knock-it-off/public/icons')],
   ['games/blackjack/public/icons/icon.svg', web('games/blackjack/public/icons')],
   [
