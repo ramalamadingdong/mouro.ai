@@ -60,7 +60,7 @@ export default function SoloScreen() {
   if (!state || !mySeat) {
     return (
       <Screen center>
-        <Text style={styles.startTitle}>Play vs Marmalade</Text>
+        <Text style={styles.startTitle}>Play vs Ziggy</Text>
         <Text style={styles.startSub}>Pick a difficulty</Text>
 
         <View style={styles.picker}>

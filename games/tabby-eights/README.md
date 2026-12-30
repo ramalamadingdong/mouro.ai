@@ -5,8 +5,8 @@ fish, yarn, mice and bells, and every eight a wild tabby. No sign-up; shipped
 as a static PWA at **https://mouro.ai/tabby-eights/**. Weekly cat game, added
 November 23, 2026.
 
-- **Play the cats.** You against 1–3 computer cats — Marmalade, Shadow and
-  Tiger — at three levels, to 50, 100 or 200 points. Runs entirely on the
+- **Play the cats.** You against 1–3 computer cats — Ziggy, Onyx and
+  Jasper — at three levels, to 50, 100 or 200 points. Runs entirely on the
   device; a game in progress survives a refresh.
 - **Play friends online.** 2–4 players. The host creates a room and shares a
   five-character code or an invite link; no accounts.

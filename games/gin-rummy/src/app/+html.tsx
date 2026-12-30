@@ -46,7 +46,7 @@ export default function Root({ children }: PropsWithChildren) {
             previews need them. The card is drawn by scripts/render-share-cards.mjs
             at the repo root and lives with the site. */}
         <meta property="og:title" content="Gin Rummy" />
-        <meta property="og:description" content="Classic two-player gin rummy with no sign-up: share a room code and play a friend online, or play Marmalade, a computer cat." />
+        <meta property="og:description" content="Classic two-player gin rummy with no sign-up: share a room code and play a friend online, or play Ziggy, a computer cat." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mouro.ai/gin-rummy/" />
         <meta property="og:site_name" content="Mouro Games" />

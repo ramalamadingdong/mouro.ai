@@ -92,7 +92,7 @@ describe('decide', () => {
     expect(decide(s, 0, smokey.personality, SKILL.hard, Math.random)).toEqual({ kind: 'stand' });
   });
 
-  it('Patches stands on hard 12 against a 10', () => {
+  it('Kiki stands on hard 12 against a 10', () => {
     const patches = CATS.find((c) => c.id === 'patches')!;
     const s = next(stack(betAll(deal(newGame(1)), 10), 'Tc Th 2d 7c'));
     expect(decide(s, 0, patches.personality, SKILL.hard, Math.random)).toEqual({ kind: 'stand' });
@@ -108,7 +108,7 @@ describe('decide', () => {
     expect(decide(s, 0, tiger.personality, SKILL.hard, makeRng([1]))).toEqual({ kind: 'repay', to: 1, amount: 200 });
   });
 
-  it('cats lend in character: Shadow never, Marmalade generously', () => {
+  it('cats lend in character: Onyx never, Ziggy generously', () => {
     const s = deal(newGame(3, 1000));
     const shadow = CATS.find((c) => c.id === 'shadow')!;
     const marm = CATS.find((c) => c.id === 'marmalade')!;

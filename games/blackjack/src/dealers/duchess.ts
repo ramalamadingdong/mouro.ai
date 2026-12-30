@@ -40,7 +40,7 @@ export const DUCHESS: Voice = {
     shuffle: [
       "Shuffle up! Fresh six-deck shoe. Don't act like that changes your luck — your luck is the problem.",
       'Cut card! Fresh shoe, six decks. New cards, same dealer, same losers.',
-      "There's the cut card. Reshuffle. Counters, start over — I see you, Professor, and I hate you.",
+      "There's the cut card. Reshuffle. Counters, start over — I see you, Quincy, and I hate you.",
       'Fresh shoe. Six decks, nice and shuffled. Your excuses just expired.',
       "Shuffle time. Watch these paws work. Twenty years of practice, and you can't add to twenty-one.",
       'New shoe. Clean slate. Please don\'t ruin it immediately. You will, but please don\'t.',

@@ -6,8 +6,8 @@ yarn, a mouse, a bell — they are yours and you go again.
 No sign-up; shipped as a static PWA at **https://mouro.ai/purr-pairs/**.
 Weekly cat game, added December 6, 2026.
 
-- **Play the cats.** You against 1–3 computer cats — Marmalade, Shadow and
-  Tiger — who remember what they have seen, well or badly, at three levels.
+- **Play the cats.** You against 1–3 computer cats — Ziggy, Onyx and
+  Jasper — who remember what they have seen, well or badly, at three levels.
   8, 12 or 18 pairs. Runs entirely on the device; a game in progress survives
   a refresh.
 - **Play friends online.** 2–4 players. The host creates a room and shares a

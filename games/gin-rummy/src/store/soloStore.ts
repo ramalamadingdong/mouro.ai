@@ -18,8 +18,8 @@ import { randomSeed } from '@/util/seed';
 /** Fixed local identities. */
 export const HUMAN_UID = 'p0-local';
 export const CPU_UID = 'cpu';
-/** The computer player is a cat: Marmalade, the orange tabby on the app icon. */
-export const CPU_NAME = 'Marmalade';
+/** The computer player is a cat: Ziggy, the orange tabby on the app icon. */
+export const CPU_NAME = 'Ziggy';
 export const CPU_CAT = 'marmalade' as const;
 
 /**

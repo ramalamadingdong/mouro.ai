@@ -46,7 +46,7 @@ export default function Root({ children }: PropsWithChildren) {
             previews need them. The card is drawn by scripts/render-share-cards.mjs
             at the repo root and lives with the site. */}
         <meta property="og:title" content="Backgammon" />
-        <meta property="og:description" content="Backgammon with Tawleh rules and no sign-up: play a friend online with a room code, or the Professor, a computer cat." />
+        <meta property="og:description" content="Backgammon with Tawleh rules and no sign-up: play a friend online with a room code, or Quincy, a computer cat." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mouro.ai/backgammon/" />
         <meta property="og:site_name" content="Mouro Games" />

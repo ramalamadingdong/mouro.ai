@@ -6,8 +6,8 @@ edge it stops, the more it is worth to you; if it goes over, every other
 player gets the points instead. No sign-up; shipped as a static PWA at
 **https://mouro.ai/knock-it-off/**. Added December 12, 2026.
 
-- **Play the cats.** You against 1–3 computer cats — Marmalade, Shadow and
-  Tiger — at three levels. Runs entirely on the device; a game in progress
+- **Play the cats.** You against 1–3 computer cats — Ziggy, Onyx and
+  Jasper — at three levels. Runs entirely on the device; a game in progress
   survives a refresh.
 - **Play friends online.** 2–4 players. The host creates a room and shares a
   five-character code or an invite link; no accounts.

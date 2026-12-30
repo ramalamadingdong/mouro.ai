@@ -7,7 +7,7 @@ face-up card; lose it and you take the hidden one under it. When the stock is
 gone, the last thirteen tricks count. No sign-up; shipped as a static PWA at
 **https://mouro.ai/whisker-whist/**. Weekly cat game, added December 20, 2026.
 
-- **Play a cat.** You against Tiger (easy), Marmalade (medium) or Shadow
+- **Play a cat.** You against Jasper (easy), Ziggy (medium) or Onyx
   (hard, who remembers every card and plays the last thirteen tricks
   perfectly). One hand, or first to 5 or 10 points. Runs entirely on the
   device; a game in progress survives a refresh.

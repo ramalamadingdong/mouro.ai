@@ -3,8 +3,8 @@
 No-limit Texas Hold'em with no sign-up, shipped as a static PWA at
 **https://mouro.ai/holdem/**.
 
-- **Play the cats.** One human against 1–5 computer players — Shadow (tight),
-  Marmalade (loose-aggressive), Tiger (solid), Professor (tricky) and Patches
+- **Play the cats.** One human against 1–5 computer players — Onyx (tight),
+  Ziggy (loose-aggressive), Jasper (solid), Quincy (tricky) and Kiki
   (calling station) — at three difficulty levels. Runs entirely on the device;
   the game in progress survives a refresh.
 - **Play friends online.** 2–6 players. The host creates a room and shares a

@@ -172,7 +172,7 @@ export default function Home() {
           works greyed out on a bad connection.
         */}
         <Button
-          title="Play the Professor (a cat)"
+          title="Play Quincy (a cat)"
           variant="secondary"
           onPress={() => router.push('/solo')}
           style={styles.action}

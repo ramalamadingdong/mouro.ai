@@ -18,8 +18,8 @@ import { randomSeed } from '@/util/seed';
 
 export const HUMAN_UID = 'p0-local';
 export const CPU_UID = 'cpu';
-/** The computer player is a cat: the Professor, who plays the long game. */
-export const CPU_NAME = 'Professor';
+/** The computer player is a cat: Quincy, who plays the long game. */
+export const CPU_NAME = 'Quincy';
 export const CPU_CAT = 'professor' as const;
 
 /**

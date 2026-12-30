@@ -3,8 +3,8 @@
 The pencil-and-paper game, with no sign-up, shipped as a static PWA at
 **https://mouro.ai/dots/**.
 
-- **Play the cats.** You against 1–3 computer cats — Marmalade, Shadow and
-  Tiger — at three levels, on a 3×3 to 6×6 board. Runs entirely on the device;
+- **Play the cats.** You against 1–3 computer cats — Ziggy, Onyx and
+  Jasper — at three levels, on a 3×3 to 6×6 board. Runs entirely on the device;
   a game in progress survives a refresh.
 - **Play friends online.** 2–4 players. The host creates a room and shares a
   five-character code or an invite link; no accounts.

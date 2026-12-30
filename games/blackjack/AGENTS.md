@@ -164,7 +164,7 @@ ever spend the SENDER's chips (`maxTransfer`: a player on turn to bet keeps
 the minimum bet). `state.debts` holds one `{lender, borrower, amount}` per
 pair; repaying in full removes it. The final standings and the winner use
 `netWorth` (chips + owed to you − you owe). Offline you can also ASK a cat
-(`willLend`, by its `lends` share; Shadow and the Professor never), and a cat
+(`willLend`, by its `lends` share; Onyx and Quincy never), and a cat
 in debt repays on its betting turn once it is flush (`decide`). The rules let
 any seated writer stamp `lastMove.kind` `loan`/`repay` as themselves — the
 same label-not-diff trust as `next`/`away` (RULES.md). UI: tap a seat.

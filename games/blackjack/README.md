@@ -4,9 +4,9 @@ Blackjack with no sign-up, shipped as a static PWA at
 **https://mouro.ai/blackjack/**. Everybody plays against a dealer cat — Duchess, Nana Mittens, Lucky Lou or Unit 9, picked solo or voted for online
 cat; the table seats up to eight.
 
-- **Play the cats.** You plus 0–7 computer players — Tiger (by the book),
-  Marmalade (reckless), Professor (card counter), Patches (never busts),
-  Shadow (grinder), Smokey (mimics the dealer) and Biscuit (splits everything)
+- **Play the cats.** You plus 0–7 computer players — Jasper (by the book),
+  Ziggy (reckless), Quincy (card counter), Kiki (never busts),
+  Onyx (grinder), Violet (mimics the dealer) and Willow (splits everything)
   — at three difficulty levels. Runs entirely on the device; the game in
   progress survives a refresh.
 - **Play friends online.** 2–8 players. The host creates a room and shares a

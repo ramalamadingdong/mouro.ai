@@ -5,8 +5,8 @@ a ginger tabby cup, peek, and say what is there — the truth, or a tall tale.
 No sign-up; shipped as a static PWA at **https://mouro.ai/tall-tails/**.
 Weekly cat game, added November 30, 2026.
 
-- **Play the cats.** You against 1–3 computer cats — Marmalade, Shadow and
-  Tiger — at three levels, with 3, 6 or 9 lives each. Runs entirely on the
+- **Play the cats.** You against 1–3 computer cats — Ziggy, Onyx and
+  Jasper — at three levels, with 3, 6 or 9 lives each. Runs entirely on the
   device; a game in progress survives a refresh.
 - **Play friends online.** 2–4 players. The host creates a room and shares a
   five-character code or an invite link; no accounts.

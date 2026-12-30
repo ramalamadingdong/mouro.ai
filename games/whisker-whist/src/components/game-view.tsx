@@ -61,7 +61,7 @@ function nameFor(state: GameState, seat: number, mySeat: number | null): string 
   return seat === mySeat ? 'You' : (state.players[seat]?.name ?? 'Player');
 }
 
-/** "You lead" / "Shadow leads". */
+/** "You lead" / "Onyx leads". */
 const verb = (seat: number, mySeat: number | null, you: string, them: string) => (seat === mySeat ? you : them);
 
 const tricksWord = (n: number) => (n === 1 ? '1 trick' : `${n} tricks`);
