@@ -95,9 +95,9 @@ No hidden information, so the cats see what you see. They search with
 alpha-beta (a free turn is searched as the same player moving again) on the
 dish difference plus a little for kibble on their side.
 
-- **Tiger, easy** — one scoop ahead, and a third of the time any bowl.
-- **Marmalade, medium** — four scoops ahead; sometimes its second choice.
-- **Shadow, hard** — eight scoops ahead, always its best (≈25 ms a move).
+- **Jasper, easy** — one scoop ahead, and a third of the time any bowl.
+- **Ziggy, medium** — four scoops ahead; sometimes its second choice.
+- **Onyx, hard** — eight scoops ahead, always its best (≈25 ms a move).
 
 The test in `src/ai/__tests__` plays 20 games per pairing (sides alternate)
 and checks medium beats easy and hard beats medium (both about 19 of 20 at

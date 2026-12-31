@@ -183,7 +183,7 @@ const games = [
   {
     name: 'backgammon',
     title: 'Backgammon',
-    text: 'Tawleh rules: mars counts double, no cube. Play a friend online, or the Professor, a computer cat.',
+    text: 'Tawleh rules: mars counts double, no cube. Play a friend online, or Quincy, a computer cat.',
     tags: ['2 players', 'Online', 'vs computer cat'],
     path: 'mouro.ai/backgammon',
     a: '#1f5a47', b: '#12362a', ink: '#e0b64a',
@@ -192,7 +192,7 @@ const games = [
   {
     name: 'gin-rummy',
     title: 'Gin Rummy',
-    text: 'Classic two-player gin. Share a room code, or play Marmalade, a computer cat.',
+    text: 'Classic two-player gin. Share a room code, or play Ziggy, a computer cat.',
     tags: ['2 players', 'Online', 'vs computer cat'],
     path: 'mouro.ai/gin-rummy',
     a: '#8a3443', b: '#561d28', ink: '#f5f0e1',

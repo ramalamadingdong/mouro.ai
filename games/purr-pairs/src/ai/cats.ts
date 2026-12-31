@@ -11,9 +11,9 @@ export interface Cat {
 }
 
 export const CATS: readonly Cat[] = [
-  { id: 'marmalade', name: 'Marmalade', blurb: 'Orange tabby. Never forgets where she saw a fish.' },
-  { id: 'shadow', name: 'Shadow', blurb: 'Black cat. Watches every card you turn, without blinking.' },
-  { id: 'tiger', name: 'Tiger', blurb: 'Grey tabby. Likes to turn the cards nobody has seen.' },
+  { id: 'marmalade', name: 'Ziggy', blurb: 'Orange tabby. Never forgets where she saw a fish.' },
+  { id: 'shadow', name: 'Onyx', blurb: 'Black cat. Watches every card you turn, without blinking.' },
+  { id: 'tiger', name: 'Jasper', blurb: 'Grey tabby. Likes to turn the cards nobody has seen.' },
 ];
 
 export const CAT_UID_PREFIX = 'cat-';

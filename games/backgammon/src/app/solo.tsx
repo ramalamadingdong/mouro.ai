@@ -43,7 +43,7 @@ export default function SoloScreen() {
   if (!state) {
     return (
       <Screen scroll>
-        <Text style={styles.title}>Play the Professor</Text>
+        <Text style={styles.title}>Play Quincy</Text>
         <Text style={styles.subtitle}>Offline — no connection needed</Text>
 
         <View style={styles.tiers}>

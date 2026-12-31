@@ -37,7 +37,7 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
         <ul className="help__tips">
           <li>A bowl holding exactly as many kibble as places to your dish gives a free turn. Take those first, nearest the dish first.</li>
           <li>Watch the other cat’s empty bowls: a full bowl across from one is a bowl about to be taken.</li>
-          <li>Tiger is a kitten, Marmalade looks a few scoops ahead, Shadow looks a long way ahead.</li>
+          <li>Jasper is a kitten, Ziggy looks a few scoops ahead, Onyx looks a long way ahead.</li>
         </ul>
       </div>
     </Modal>

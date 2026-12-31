@@ -32,35 +32,35 @@ export interface Cat {
 export const CATS: readonly Cat[] = [
   {
     id: 'shadow',
-    name: 'Shadow',
+    name: 'Onyx',
     blurb: 'Black cat. Waits for a real hand, then means it.',
     style: 'Tight',
     personality: { openThreshold: 9, callLooseness: -0.04, aggression: 0.55, bluff: 0.03, slowplay: 0.1 },
   },
   {
     id: 'marmalade',
-    name: 'Marmalade',
+    name: 'Ziggy',
     blurb: 'Orange tabby. Plays too many hands and bets all of them.',
     style: 'Loose-aggressive',
     personality: { openThreshold: 6, callLooseness: 0.04, aggression: 0.9, bluff: 0.16, slowplay: 0.05 },
   },
   {
     id: 'tiger',
-    name: 'Tiger',
+    name: 'Jasper',
     blurb: 'Grey tabby. Sensible, steady, hard to push around.',
     style: 'Solid',
     personality: { openThreshold: 8, callLooseness: 0, aggression: 0.65, bluff: 0.07, slowplay: 0.15 },
   },
   {
     id: 'professor',
-    name: 'Professor',
+    name: 'Quincy',
     blurb: 'Tuxedo cat with glasses. Traps, check-raises, the odd bluff.',
     style: 'Tricky',
     personality: { openThreshold: 7.5, callLooseness: 0.01, aggression: 0.7, bluff: 0.12, slowplay: 0.4 },
   },
   {
     id: 'patches',
-    name: 'Patches',
+    name: 'Kiki',
     blurb: 'Calico. Cannot bear to fold; rarely raises.',
     style: 'Calling station',
     personality: { openThreshold: 7, callLooseness: 0.12, aggression: 0.2, bluff: 0.02, slowplay: 0.2 },
@@ -88,7 +88,7 @@ export interface Skill {
 
 /**
  * Difficulty changes how WELL the cats play, never their personalities: the
- * same Marmalade is loose at every level, but on Easy she also misreads her
+ * same Ziggy is loose at every level, but on Easy she also misreads her
  * hand and pays off big bets.
  */
 export const SKILL: Record<Difficulty, Skill> = {

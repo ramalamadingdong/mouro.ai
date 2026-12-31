@@ -29,7 +29,7 @@ export const UNIT9: Voice = {
       'Cut card reached. Reshuffling six decks. Card counters, your data is now worthless.',
       'Shuffle protocol engaged. Randomness: high. Your advantage: none.',
       'New shoe. Six decks. Entropy restored.',
-      'Reshuffling. Professor, I see you counting. Please stop.',
+      'Reshuffling. Quincy, I see you counting. Please stop.',
     ],
     closed: [
       'Betting closed. Dealing.',

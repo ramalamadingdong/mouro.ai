@@ -103,11 +103,11 @@ cards, the face-up card and the other player's `shown` cards. Once the stock
 is gone that is everything (every card not seen is in the other paw), so the
 last thirteen tricks are perfect information.
 
-- **Tiger, easy** — half the time any card it may play; otherwise as below.
-- **Marmalade, medium** — fights for the face-up card only if it is worth it
+- **Jasper, easy** — half the time any card it may play; otherwise as below.
+- **Ziggy, medium** — fights for the face-up card only if it is worth it
   (a trump of seven or more, or a queen or better), wins as cheaply as it
   can, throws its lowest card otherwise, and leads its sure winners.
-- **Shadow, hard** — sharper judgement of the face-up card while drawing, and
+- **Onyx, hard** — sharper judgement of the face-up card while drawing, and
   for the last thirteen tricks an exact solver (`solve`): alpha-beta over
   whole tricks on per-suit bitmasks, with bounds remembered per position and
   touching cards searched once. About 60 ms for the first counting trick on a

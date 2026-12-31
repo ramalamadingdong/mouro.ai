@@ -6,7 +6,7 @@ const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
 
 /** Plays one full solitaire card and returns its total. Throws on any illegal move. */
 function play(level: Difficulty, game: number): number {
-  let s = initialGameState([{ uid: 'cat-tiger', name: 'Tiger' }]);
+  let s = initialGameState([{ uid: 'cat-tiger', name: 'Jasper' }]);
   for (let step = 0; s.phase !== 'over'; step++) {
     if (step > 13 * 4) throw new Error('the cat never finished');
     const d = decide(s, level);
@@ -24,7 +24,7 @@ function average(level: Difficulty, games: number): number {
 }
 
 function mid(dice: number[], rollsUsed: number, used: Partial<Record<Category, number>> = {}): GameState {
-  const s = initialGameState([{ uid: 'cat-tiger', name: 'Tiger' }]);
+  const s = initialGameState([{ uid: 'cat-tiger', name: 'Jasper' }]);
   Object.assign(s.cards[0], used);
   return { ...s, phase: 'decide', dice, rollsUsed };
 }
@@ -39,7 +39,7 @@ describe('decide', () => {
   }, 60_000);
 
   it('opens a turn by rolling everything', () => {
-    const s = initialGameState([{ uid: 'cat-tiger', name: 'Tiger' }]);
+    const s = initialGameState([{ uid: 'cat-tiger', name: 'Jasper' }]);
     expect(decide(s, 'hard')).toEqual({ kind: 'roll', keep: [] });
   });
 

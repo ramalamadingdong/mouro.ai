@@ -195,7 +195,7 @@ export default function HomeScreen() {
         )}
         {/* Offline — intentionally NOT gated on Firebase/auth readiness. */}
         <Button
-          title="Play vs Marmalade the cat"
+          title="Play vs Ziggy the cat"
           onPress={() => router.push('/solo')}
           variant="secondary"
           style={styles.action}

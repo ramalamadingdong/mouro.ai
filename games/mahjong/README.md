@@ -6,7 +6,7 @@ with no sign-up, shipped as a static PWA at **https://mouro.ai/mahjong/**.
 - **Learn.** Eight guided lessons with practice questions (`/learn`), a coach
   that suggests a move and explains why during play, and reference pages
   (rules, an illustrated tile guide, the yaku list with example hands).
-- **Play the cats.** You against Marmalade, Shadow and Tiger (or one of them
+- **Play the cats.** You against Ziggy, Onyx and Jasper (or one of them
   heads-up) at three levels. Runs entirely on the device; a game in progress
   survives a refresh.
 - **Play friends online.** Two people heads-up, or 2–4 at a four-player table

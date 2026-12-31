@@ -43,49 +43,49 @@ export interface Cat {
 export const CATS: readonly Cat[] = [
   {
     id: 'tiger',
-    name: 'Tiger',
+    name: 'Jasper',
     blurb: 'Grey tabby. Plays the chart, bets a steady slice of the stack.',
     style: 'By the book',
     personality: { strategy: 'basic', betFraction: 0.05, counts: false, betJitter: 0.2, lends: 0.25, noLoan: 'Not that much. Ask for less.' },
   },
   {
     id: 'marmalade',
-    name: 'Marmalade',
+    name: 'Ziggy',
     blurb: 'Orange tabby. Big bets, and she doubles anything that looks lucky.',
     style: 'Reckless',
     personality: { strategy: 'hunch', betFraction: 0.15, counts: false, betJitter: 0.5, lends: 0.6, noLoan: "I'd love to, but I just bet it all." },
   },
   {
     id: 'professor',
-    name: 'Professor',
+    name: 'Quincy',
     blurb: 'Tuxedo cat with glasses. Counts every card, bets up when the shoe is hot.',
     style: 'Card counter',
     personality: { strategy: 'basic', betFraction: 0, counts: true, betJitter: 0, lends: 0, noLoan: "Statistically, you won't pay me back." },
   },
   {
     id: 'patches',
-    name: 'Patches',
+    name: 'Kiki',
     blurb: 'Calico. Hates going bust so much she stands on twelve.',
     style: 'Never busts',
     personality: { strategy: 'never-bust', betFraction: 0.04, counts: false, betJitter: 0.3, lends: 0.2, noLoan: "That's too much for me to risk!" },
   },
   {
     id: 'shadow',
-    name: 'Shadow',
+    name: 'Onyx',
     blurb: 'Black cat. Minimum bet, perfect play, all night long.',
     style: 'Grinder',
     personality: { strategy: 'basic', betFraction: 0, counts: false, betJitter: 0, lends: 0, noLoan: 'No.' },
   },
   {
     id: 'smokey',
-    name: 'Smokey',
+    name: 'Violet',
     blurb: 'Blue-grey cat. Copies the dealer: hits to seventeen, no tricks.',
     style: 'Mimic',
     personality: { strategy: 'dealer', betFraction: 0.06, counts: false, betJitter: 0.25, lends: 0.25, noLoan: "The dealer doesn't lend. So I don't either. Mostly." },
   },
   {
     id: 'biscuit',
-    name: 'Biscuit',
+    name: 'Willow',
     blurb: 'Cream cat with dark points. Splits every pair, just in case.',
     style: 'Superstitious',
     personality: { strategy: 'hunch', betFraction: 0.08, counts: false, betJitter: 0.4, lends: 0.5, noLoan: 'Not tonight — bad omens.' },
@@ -108,7 +108,7 @@ export interface Skill {
 
 /**
  * Difficulty changes how WELL the cats play, never their personalities: the
- * same Patches stands on twelve at every level, but on Easy everyone also
+ * same Kiki stands on twelve at every level, but on Easy everyone also
  * fumbles one decision in four.
  */
 export const SKILL: Record<Difficulty, Skill> = {

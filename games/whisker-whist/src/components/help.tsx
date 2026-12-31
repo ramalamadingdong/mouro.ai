@@ -49,7 +49,7 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
             Cards the other cat took face up are shown by their name, as a real player would remember them. By the
             last thirteen tricks, every card you have not seen played is in their paws.
           </li>
-          <li>Tiger is a kitten, Marmalade plays for the good cards, Shadow remembers everything.</li>
+          <li>Jasper is a kitten, Ziggy plays for the good cards, Onyx remembers everything.</li>
         </ul>
       </div>
     </Modal>

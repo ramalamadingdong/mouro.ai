@@ -7,7 +7,7 @@ free turn, or in an empty bowl of yours to take everything across from it.
 No sign-up; shipped as a static PWA at **https://mouro.ai/kibble-bowls/**.
 Weekly cat game, added December 13, 2026.
 
-- **Play a cat.** You against Tiger (easy), Marmalade (medium) or Shadow
+- **Play a cat.** You against Jasper (easy), Ziggy (medium) or Onyx
   (hard), who look one, four or eight scoops ahead. 3, 4 or 6 kibble a bowl.
   Runs entirely on the device; a game in progress survives a refresh.
 - **Play a friend online.** Two players. The host creates a room and shares a
