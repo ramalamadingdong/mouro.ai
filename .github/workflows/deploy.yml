@@ -82,18 +82,33 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           set -euo pipefail
-          SSH="ssh -i ~/.ssh/id_deploy -o BatchMode=yes"
+          # One connection shared by every rsync below and by Activate. A
+          # connection that hangs is retried instead of stalling for minutes.
+          cat > ~/.ssh/config <<'EOF'
+          Host *
+            IdentityFile ~/.ssh/id_deploy
+            BatchMode yes
+            ConnectTimeout 15
+            ConnectionAttempts 4
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 120
+          EOF
+          chmod 600 ~/.ssh/config
+          # --link-dest: files identical to the live copy are hard-linked on the
+          # VPS instead of sent again. --checksum because mtimes aren't kept.
+          RSYNC="rsync -rlz --delete --checksum --chmod=D755,F644"
           for d in out/web/*; do
             app=$(basename "$d")
-            rsync -rlz --delete --chmod=D755,F644 -e "$SSH" "$d/" "deploy@$HOST:/srv/mouro.ai/$app.new/"
+            $RSYNC --link-dest="/srv/mouro.ai/$app/" "$d/" "deploy@$HOST:/srv/mouro.ai/$app.new/"
           done
-          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" out/rt/ "deploy@$HOST:/opt/mouro/realtime.new/"
+          $RSYNC --link-dest=/opt/mouro/realtime/ out/rt/ "deploy@$HOST:/opt/mouro/realtime.new/"
 
       - name: Activate
         if: steps.cfg.outputs.ready == 'true'
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
-        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes "deploy@$HOST" 'bash /srv/mouro.ai/infra.new/activate.sh'
+        run: ssh "deploy@$HOST" 'bash /srv/mouro.ai/infra.new/activate.sh'
 
       - name: Smoke test
         if: steps.cfg.outputs.ready == 'true'

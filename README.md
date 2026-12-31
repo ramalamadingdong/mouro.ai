@@ -96,6 +96,10 @@ swaps them into place atomically, restarts the realtime server only if its code
 changed (rolling back if the health check fails), validates the Caddyfile and
 reloads Caddy. Pull requests run CI only.
 
+A game whose folder, `packages/realtime` and `ci.yml` are unchanged since they
+last passed on the default branch isn't tested or built again: CI reuses its
+saved `dist`. Likewise, only files that differ from the live copy are uploaded.
+
 ### One-time VPS setup
 
 1. Create an Ubuntu 24.04 VPS and put your SSH key on root.
