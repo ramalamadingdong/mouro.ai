@@ -92,7 +92,7 @@
 
         <p class="tldr-tail">
             All of it is public, and the board this post walks through is in the repo. You can clone it, build it, and
-            run the same gates. I have manufactured 12 board designs with this pipeline.
+            run the same gates. Two boards made with this pipeline are built and working. I have also built 12 boards with other agents and in the past.
         </p>
     </aside>
 
@@ -140,12 +140,15 @@
                 pads under its inductor are half as long as Sunlord's land drawing asks for. The footprint took the
                 2.8 mm gap between the pads for their length, which should be 5.7 mm. Every copper check passed it.
                 The new assembly check, which compares each part with the fab's own footprint, is the one that
-                refuses it. A corrected footprint is still to come, and this example has not been fabricated. You can still build it, route it and check it, and I use the inductor further down since it is a good example of what DRC can't see.
+                refuses it. Its 5 V track is also too thin. Both are being fixed, and this example has not been fabricated. You can still build it, route it and check it, and I use the inductor further down since it is a good example of what DRC can't see.
             </p>
             <p>
-                This version also brings the post up to date with the repo: critical nets, the assembly check, the
-                fab's limits, and the current sign-off numbers. I have now manufactured 12 board designs with this
-                pipeline.
+                This version also brings the post up to date with the repo: critical nets, the assembly check,
+                and the fab's limits. I also took out the example's old results, since they were out of date.
+            </p>
+            <p>
+                It corrects the board count too. Two boards made with this pipeline are built and working. I have also built 12 boards with other agents and in the past. Earlier
+                versions of this post said 6 with this pipeline.
             </p>
             <p>
                 <strong>Update, September 30, 2026.</strong> A month after sign-off, three new gates found three
@@ -831,22 +834,19 @@
             </p>
         </blockquote>
 
-        <p>Where this board stood after the September 30 rebuild, just before the inductor turned up:</p>
-        <ul>
-            <li>0 unconnected, 0 clearance violations, 0 dangling vias, identical across five consecutive DRC runs</li>
-            <li>Gerber checker 21 passed, 0 failed. Placement check 11 passed, 0 failed. ERC clean</li>
-            <li>159 of 159 pins in the exported IPC-D-356 netlist match <code>netlist.csv</code></li>
-            <li>
-                12 residual DRC errors in 2 kinds, every one written down and explained: one is a header pin inside a
-                mounting hole's courtyard, both positions fixed by Arduino. Eleven are courtyard overlaps, three of them
-                forced by the UNO form factor and eight in the deliberately tight power stage, where the bodies clear
-                and the conservative courtyards touch
-            </li>
-            <li>Since then, the assembly check refuses it for the inductor's pads, so <code>make check</code> no longer passes</li>
-        </ul>
         <p>
-            That ledger is the first thing I'd read when reviewing someone else's board, and actually read the reasons, because one of mine was wrong. In August mine had 17 entries, and four of them said the Qwiic connector's pads sat at the board edge by design. They sat there because the connector was in backwards. Each entry now names its exact parts in
-            <code>board.toml</code>, and one that stops matching fails the check.
+            I am not listing this board's results here, since it is being fixed and the numbers will change. The current
+            ones are in the
+            <a href="https://github.com/ramalamadingdong/pcb-agent/tree/main/examples/unoq-power-shield" target="_blank" rel="noreferrer">example's README</a>.
+            What doesn't change is that every DRC error left over has to be written down with a reason, in a ledger in
+            <code>board.toml</code>. On this board those are things like a header pin inside a mounting hole's courtyard,
+            where Arduino fixed both positions.
+        </p>
+        <p>
+            That ledger is the first thing I'd read when reviewing someone else's board, and actually read the reasons,
+            because some of mine were wrong. In August four of my entries said the Qwiic connector's pads sat at the
+            board edge by design. They sat there because the connector was in backwards. Each entry now names its exact
+            parts, and one that stops matching fails the check.
         </p>
 
         <h2 id="rules">Rules</h2>
