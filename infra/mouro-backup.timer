@@ -1,0 +1,9 @@
+[Unit]
+Description=mouro.ai nightly backup
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
