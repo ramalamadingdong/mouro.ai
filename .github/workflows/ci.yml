@@ -40,15 +40,39 @@ jobs:
         working-directory: games/${{ matrix.game }}
     steps:
       - uses: actions/checkout@v4
+      # A dist is saved only when the whole job passes, under a hash of everything
+      # that can change it: the game's folder, the shared client and this file.
+      # On a hit this exact code has already been tested and built, so the steps
+      # below are skipped. If a game starts reading files from anywhere else in
+      # the repo, add them to the key.
+      - name: Reuse the tested build if nothing changed
+        id: dist
+        uses: actions/cache@v4
+        with:
+          path: games/${{ matrix.game }}/dist
+          key: dist-${{ matrix.game }}-${{ hashFiles(format('games/{0}/**', matrix.game), 'packages/realtime/**', '.github/workflows/ci.yml') }}
       - uses: actions/setup-node@v4
+        if: steps.dist.outputs.cache-hit != 'true'
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: games/${{ matrix.game }}/package-lock.json
+      # npm ci takes most of a minute for the two Expo games.
+      - name: Reuse installed packages if the lockfile is unchanged
+        id: modules
+        if: steps.dist.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: games/${{ matrix.game }}/node_modules
+          key: modules-${{ matrix.game }}-${{ runner.os }}-node24-${{ hashFiles(format('games/{0}/package-lock.json', matrix.game)) }}
       - run: npm ci
+        if: steps.dist.outputs.cache-hit != 'true' && steps.modules.outputs.cache-hit != 'true'
       - run: npm run typecheck
+        if: steps.dist.outputs.cache-hit != 'true'
       - run: npm test
+        if: steps.dist.outputs.cache-hit != 'true'
       - name: Build
+        if: steps.dist.outputs.cache-hit != 'true'
         run: |
           case "${{ matrix.game }}" in
             yahtzee|holdem|blackjack|dots|pawprints|tabby-eights|tall-tails|purr-pairs|kibble-bowls|whisker-whist|kitten-hop|knock-it-off|mahjong) npm run build ;;

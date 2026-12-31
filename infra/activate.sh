@@ -18,11 +18,11 @@ for app in site backgammon gin-rummy yahtzee holdem blackjack dots pawprints tab
 done
 
 if [ -d "$RT.new" ]; then
-  (cd "$RT.new/server" && npm ci --omit=dev --no-audit --no-fund --silent)
   if [ -d "$RT" ] && diff -rq --exclude=node_modules "$RT" "$RT.new" >/dev/null; then
     rm -rf "$RT.new"
     echo "✓ realtime server unchanged"
   else
+    (cd "$RT.new/server" && npm ci --omit=dev --no-audit --no-fund --silent)
     rm -rf "$RT.old"
     [ -d "$RT" ] && mv "$RT" "$RT.old"
     mv "$RT.new" "$RT"
