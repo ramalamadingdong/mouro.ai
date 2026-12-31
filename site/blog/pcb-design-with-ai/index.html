@@ -52,7 +52,7 @@
         <p class="tldr-label" id="tldr-heading">The short version</p>
         <ul class="tldr-points">
             <li>The design lives in a CSV, one row per pin, every row citing the document it came from. Scripts build
-                the schematic and the board from it. Nothing in KiCad is edited by hand.</li>
+                the schematic and the board from it. I don't edit anything in KiCad by hand.</li>
             <li>One <code>board.toml</code> per board drives the build passes and the checker off the same numbers, in
                 one coordinate frame.</li>
             <li>The build is a chain of idempotent passes. Routing is a separate script off a snapshot, so placement
@@ -61,7 +61,7 @@
                 laid first and locked. Freerouting gets what's left, single threaded, with the plane layers unroutable.</li>
             <li>Six levels of checking. Level 4 parses the exported gerbers, because those are the files the factory
                 builds from. Level 5 holds the BOM and placement file to the fab's own part data.</li>
-            <li>Fixes go in the pipeline, never in the board file. The next rebuild wipes anything done by hand.</li>
+            <li>Fixes go in the pipeline, never in the board file, since the next rebuild wipes anything done by hand.</li>
         </ul>
 
         <ol class="pipeline">
@@ -117,10 +117,10 @@
     <div class="post-body">
     <div class="prose">
         <p class="lede">
-            This is the setup I use to have an AI agent design a whole PCB: it picks the parts, writes the netlist, places and routes the board, and exports gerbers a fab will build. My job is review.
+            This is the setup I use to have an AI agent design a whole PCB. It picks the parts, writes the netlist, places and routes the board, and exports gerbers a fab will build. My job is to review it.
         </p>
         <p>
-            The pipeline is public, and so is the board I use as the example throughout. Clone the repo, run a few commands, and you can check the work yourself.
+            The pipeline is public and so is the board I use as the example, so you can clone the repo, run a few commands and check my work yourself.
         </p>
 
         <aside class="post-update" aria-labelledby="status-heading">
@@ -133,15 +133,14 @@
                 MIT. The example board is in the repo with its full design record.
             </p>
             <p>
-                Passing the pre-order gates means the design files are consistent with each other and with the rules I wrote. It does not mean a board works.
+                Passing the gates means the design files agree with each other and with the rules I wrote. It does not mean the board works.
             </p>
             <p>
                 <strong>Update, December 31, 2026. Don't order the example board as it is in the repo.</strong> The
                 pads under its inductor are half as long as Sunlord's land drawing asks for. The footprint took the
                 2.8 mm gap between the pads for their length, which should be 5.7 mm. Every copper check passed it.
                 The new assembly check, which compares each part with the fab's own footprint, is the one that
-                refuses it. A corrected footprint is still to come, and this example has not been fabricated. It is there to build,
-                route and check, and I use the inductor below as the example of what DRC can't see.
+                refuses it. A corrected footprint is still to come, and this example has not been fabricated. You can still build it, route it and check it, and I use the inductor further down since it is a good example of what DRC can't see.
             </p>
             <p>
                 This version also brings the post up to date with the repo: critical nets, the assembly check, the
@@ -218,12 +217,7 @@
             </table>
         </div>
         <p>
-            The circuit is ordinary on purpose, but the layout is not easy. A switching converter sits a few millimetres
-            from a 0.5 mm pitch part, inside the UNO form factor &mdash; which fixes the outline, the four mounting
-            holes and all 32 header pins before you place anything of your own. Every rule in its config exists for a
-            reason you can point at on the board: the buck's exposed pad is its only real heatsink, VIN carries up to
-            4 A, and the UNO Q's Wi-Fi antenna sits directly under the top-left corner, so copper there detunes the
-            radio.
+            The circuit is ordinary on purpose, however the layout is not easy. A switching converter sits a few millimetres from a 0.5 mm pitch part, and the UNO form factor fixes the outline, the four mounting holes and all 32 header pins before you place anything of your own. Every rule in the config is there because of something you can point at on the board. The buck's exposed pad is its only real heatsink, VIN carries up to 4 A, and the UNO Q's Wi-Fi antenna sits directly under the top-left corner, so copper there detunes the radio.
         </p>
         <p>
             Those coordinates aren't mine. The outline, the hole pattern, the header positions and the antenna keepout
@@ -231,19 +225,17 @@
             <a href="https://docs.arduino.cc/hardware/uno-q" target="_blank" rel="noreferrer">Arduino's own documents</a>
             and fab data for the UNO Q, &copy; Arduino SA, licensed
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
-            Taking the hole pattern from the manufacturer's drill file instead of a drawing is typical of the method: use the data the factory used.
+            I took the hole pattern from the manufacturer's drill file instead of a drawing, since that is the data the factory actually used.
         </p>
         <p>
-            Where a number below came off a different board, I say so. The method came out of an earlier project, a
-            small data logger &mdash; MCU module with Bluetooth, two sensors, a GNSS receiver, storage, USB-C charging,
-            about 60 parts &mdash; and several of the lessons here come from mistakes found on its fabricated boards.
+            Where a number below came off a different board, I say so. The method came out of an earlier project, a small data logger with about 60 parts (MCU module with Bluetooth, two sensors, a GNSS receiver, storage, USB-C charging), and several of the lessons here come from mistakes found on its fabricated boards.
         </p>
         
 
         <h2 id="csv-source-of-truth">The design lives in a CSV, not in KiCad</h2>
 
         <blockquote>
-            <p>The schematic isn't the source of truth. A CSV is. The KiCad project is a build output.</p>
+            <p>The CSV is the source of truth, and the KiCad project is just a build output.</p>
         </blockquote>
 
         <p>
@@ -258,11 +250,10 @@
 <span class="tok-net">BOOT</span>,U1,1,BOOT,<span class="tok-comment">bootstrap; 100nF to PH (ds front-page application circuit)</span></code></pre>
 
         <p>
-            One script turns that into a schematic. Another turns the schematic into a board. Nothing in the KiCad files
-            gets touched by hand. To change the circuit you edit a row and rebuild.
+            One script turns that into a schematic and another turns the schematic into a board. Nobody touches the KiCad files by hand, so to change the circuit you edit a row and rebuild.
         </p>
         <p>
-            KiCad files are s-expressions full of coordinates. An agent editing them directly is changing geometry it cannot see, and a small error in that format is still a valid file: a label a fraction of a millimetre off its pin parses, renders and passes ERC. The first sign of trouble is a board that doesn't work.
+            The reason is that KiCad files are s-expressions (nested lists) full of coordinates. An agent editing them directly is changing geometry it cannot see, and a small error is still a valid file. A label a fraction of a millimetre off its pin parses fine, renders fine and passes ERC, so the first time you find out is when the board doesn't work.
         </p>
 
         <div class="table-wrap">
@@ -310,8 +301,7 @@
             the CSV, and fails the build if anything doesn't match.
         </p>
         <p>
-            If I could keep only one check, it would be this one. An LLM writing KiCad files will eventually put a label a
-            fraction of a millimetre off a pin. The schematic looks correct, but the net doesn't exist. ERC treats the label as intentionally floating, and DRC never looks at the schematic. Without the round trip you find out when the board comes back and the part doesn't answer on the bus.
+            If I could keep only one check, it would be this one. An LLM writing KiCad files will eventually put that label slightly off the pin. The schematic looks correct, but the net doesn't exist. ERC treats the label as intentionally floating and DRC never looks at the schematic, so without the round trip you find out when the board comes back and the part doesn't answer on the bus.
         </p>
 
         <figure class="post-figure">
@@ -335,23 +325,20 @@
         <h2 id="requirements">Requirements come out of documents</h2>
 
         <blockquote>
-            <p>An LLM does not remember a pin map. It reconstructs one, and the reconstruction is often wrong.</p>
+            <p>An LLM does not really remember a pin map. It makes one up that looks right, and a lot of the time it is wrong.</p>
         </blockquote>
 
         <p>
-            Before any wiring, the agent writes down what the hardware has to provide, and every line carries a citation
-            to something it read in that session: a document, a page, a table. Anything recalled from training doesn't count.
+            So before any wiring, the agent writes down what the hardware has to provide, and every line has to cite something it read in that session (a document, a page, a table). Anything it recalls from training doesn't count.
         </p>
         <p>
             This board had no firmware yet, so every requirement came out of Arduino's own material: the datasheet with
-            page numbers as printed, the full pinout, the schematics by sheet number, and the fab data inside their CAD
-            files &mdash; the Allegro gerbers and NC drill they actually manufacture from. Sixteen requirements, each
-            with a source. A few that shaped the design:
+            page numbers as printed, the full pinout, the schematics by sheet number, and the fab data inside their CAD files (the Allegro gerbers and NC drill they actually manufacture from). It came to sixteen requirements, each with a source. These are a few that shaped the design:
         </p>
         <ul>
             <li>
                 All shield-facing logic is 3.3 V. A0 and A1 aren't 5 V tolerant in any mode, and one digital pin is
-                3.6 V max even in digital mode &mdash; which is why the board needs level shifters at all
+                3.6 V max even in digital mode, which is why the board needs level shifters at all
             </li>
             <li>
                 The shield I&sup2;C bus already has 2.2 k&Omega; pull-ups on the UNO Q itself, found on schematic sheet
@@ -364,22 +351,24 @@
             </li>
             <li>
                 The four mounting holes are &Oslash;3.2 mm NPTH at coordinates taken from the manufacturer's drill file,
-                not from a drawing. The UNO pattern fixes them
+                not from a drawing
             </li>
         </ul>
         <p>
             When firmware does exist, it's the best requirements source you have, and the agent should read it first.
             On the data logger that's where bus addresses, sample rates and partition sizes came from, each cited to a
-            file and a line number. That board also had a headless code path already, so a variant with no display and
-            no I/O expander needed no new code at all, just a pin map. The cheapest board variant is one the firmware already supports.
+            file and a line number. That board also had a headless code path already, so a variant with no display and no I/O expander needed no new code at all, just a pin map.
         </p>
         <p>
             The agent then reads every datasheet against the connection table. This step finds the most, because a BOM with the right ICs on it is usually still missing the parts around them. On the data logger
-            that meant a charger with no load-share path, which reads system load as charge current and trickles the
-            cell forever; no battery sense divider on a board whose firmware reports a battery percentage over
-            Bluetooth; a GNSS receiver with no antenna connector and no RF front end; and IMU pins floating, which sits
-            the part in the wrong interface mode so it never answers.
+            it found all of these:
         </p>
+        <ul>
+            <li>A charger with no load-share path, which reads system load as charge current and trickles the cell forever</li>
+            <li>No battery sense divider, on a board whose firmware reports a battery percentage over Bluetooth</li>
+            <li>A GNSS receiver with no antenna connector and no RF front end</li>
+            <li>IMU pins left floating, which puts the part in the wrong interface mode so it never answers</li>
+        </ul>
 
         <h3>Have it do the capacity math</h3>
         <p>Same session, before layout. For this board:</p>
@@ -424,16 +413,11 @@
         </div>
 
         <p>
-            The calculation earns its place in the cases where the answer is bad. On the data logger the logging rate was
-            21 MB/hour into an 896 kB filesystem, which is two and a half minutes of recording. That's why that board
-            has a microSD socket.
+            Here the answers were fine. On the data logger they were not. The logging rate was 21 MB/hour into an 896 kB filesystem, which is two and a half minutes of recording, so that board got a microSD socket.
         </p>
         <p class="lead-in">
             <strong>Make it show the arithmetic, and make it write down what it rejected.</strong> This board's plan
-            names six parts it didn't use and why: a buck in a package with no exposed pad, which would have deleted the
-            thermal-via lesson the board exists to teach; a current monitor whose 26 V absolute maximum is too close to
-            a 24 V nominal input, because an unloaded 24 V supply drifts above it; a one-chip level shifter whose
-            edge-rate accelerators misbehave on exactly the breadboard wiring a first-time user will do. When a part goes out of stock or a requirement changes, the recorded rejections say which alternatives are already ruled out, and why.
+            names six parts it didn't use and why. One was a current monitor with a 26 V absolute maximum, which is too close to a 24 V nominal input because an unloaded 24 V supply drifts above it. Another was a one-chip level shifter whose edge-rate accelerators misbehave on the kind of breadboard wiring a first-time user will do. A third was a buck in a package with no exposed pad, since thermal vias are one of the things this board is supposed to teach. So when a part goes out of stock, you already know which alternatives were ruled out and why.
         </p>
 
         <h2 id="what-i-use">What I use</h2>
@@ -451,7 +435,7 @@
             </li>
             <li>
                 <strong>A plan doc per revision</strong> in the repo: what's in scope, what defect it fixes, how, and a
-                list of checks that have to pass before you order. The check list matters most, because it defines when the revision is done.
+                list of checks that have to pass before you order. The check list matters most, because it tells you when the revision is done.
             </li>
         </ul>
 
@@ -491,7 +475,7 @@
                     </tr>
                     <tr>
                         <td><code>digikey</code>, <code>mouser</code>, <code>lcsc</code>, <code>element14</code></td>
-                        <td>Stock and lead time. Check more than one, they don't agree</td>
+                        <td>Stock and lead time. Check more than one since they don't agree</td>
                     </tr>
                     <tr>
                         <td><code>jlcpcb</code>, <code>pcbway</code></td>
@@ -517,10 +501,7 @@
             <strong>Part selection with the whole picture in it.</strong> Every line on this board was checked against
             JLCPCB's own component endpoint on the day it was signed off: price, stock, and whether the part is Basic or
             Extended, which is a real cost because each Extended line carries a loading fee. On the data logger the same
-            habit found the expensive version of that problem &mdash; a $16.31 part with a seven week lead, whose
-            obvious replacement had more stock but a 22 week lead. The agent found a third option at $2.93, in stock,
-            and gave the reason it worked: the firmware only used three things from the original part, and the
-            replacement puts all three out of its own fusion block. That swap deleted 11 parts, a crystal, half the
+            habit found the expensive version of that problem, a $16.31 part with a seven week lead. The obvious replacement had more stock but a 22 week lead. The agent found a third option at $2.93, in stock, and explained why it worked. The firmware only used three things from the original part, and the replacement puts all three out of its own fusion block. That swap got rid of 11 parts, a crystal, half the
             fanout pads and one layout constraint.
         </p>
         <p class="lead-in">
@@ -564,15 +545,11 @@
 <span class="tok-cmd">make</span> <span class="tok-flag">-k build route export assembly check</span>  <span class="tok-comment"># this board, end to end</span></code></pre>
 
         <p>
-            <code>assembly</code> needs the network, because it reads JLCPCB's part library. Today it stops on the
-            inductor, and <code>check</code> then refuses the package. That is the right answer for this board. The
-            <code>-k</code> lets <code>check</code> run anyway, so you see the other gates too.
+            <code>assembly</code> needs the network because it reads JLCPCB's part library. Right now it stops on the inductor and <code>check</code> then refuses the package, which is what it should do. The <code>-k</code> lets <code>check</code> run anyway so you can see the other gates too.
         </p>
 
         <p>
-            Install KiCad natively as well if you want to <em>look</em> at a board &mdash; the container has no GUI, and
-            the one X11 thing inside it is a virtual framebuffer that exists solely because Freerouting asks for a
-            screen size it never uses. Match the major version to the boards you build. A KiCad 9 <code>pcbnew</code>
+            Install KiCad natively as well if you want to <em>look</em> at a board, since the container has no GUI. (The one X11 thing inside it is a virtual framebuffer, and it is only there because Freerouting asks for a screen size it never uses.) Match the major version to the boards you build, because a KiCad 9 <code>pcbnew</code>
             loading a KiCad 10 board returns <code>None</code>, with no error and no message.
         </p>
 
@@ -604,8 +581,7 @@
             <strong>One config file per board.</strong> <code>board.toml</code> drives the build passes and the gerber
             checker off the same numbers, in one coordinate frame with the origin at the board's bottom left corner. The
             same rectangle feeds the keepout rule area, the silkscreen dodge, the router's fence, and the check that the
-            keepout is actually clear in the exported gerbers. Anything you catch by hand becomes a line in it, which is
-            the only reason the checker gets better over time instead of staying wherever it started.
+            keepout is actually clear in the exported gerbers. Anything you catch by hand becomes a line in it, and that is how the checker gets better over time.
         </p>
         <p class="lead-in">
             <strong>Build and route are separate scripts, and routing starts from a snapshot.</strong> Routing is the
@@ -613,9 +589,8 @@
             of the tools can't read. With a snapshot you can iterate on placement 20 times without paying for a re-route.
         </p>
         <p class="lead-in">
-            <strong>Every pass is idempotent.</strong> Strip and rebuild, don't append. The agent will re-run a stage when
-            it isn't sure whether it already ran. An appending pass turns that into junk copper &mdash; on the data
-            logger, nine stray vias inside a module's exposed pad.
+            <strong>Every pass is idempotent</strong> (you can run it twice and get the same board). Strip and rebuild, don't append. The agent will re-run a stage when
+            it isn't sure whether it already ran. An appending pass turns that into junk copper. On the data logger it was nine stray vias inside a module's exposed pad.
         </p>
         <p class="lead-in">
             <strong>The order matters.</strong> Mounting holes before the placement loop, so their courtyards are
@@ -666,8 +641,7 @@
             numbers at the board minimum via and track: 0.5 &minus; 0.1 &minus; 0.25 = 0.15 mm, which is exactly the
             clearance, and equality fails. No via size fixes it, because a smaller via is what that number already
             assumes. <strong>A full fanout of a 0.5 mm pitch part can be arithmetically impossible.</strong> The answer
-            was to fan out one pad &mdash; the ground pad, which has to reach the inner plane and which no other pass
-            can draw. Every other pin is a routed signal or sits in a pour. Alone, it fits.
+            was to fan out only the ground pad, since it has to reach the inner plane and no other pass can draw that. Every other pin is a routed signal or sits in a pour. By itself it fits.
         </p>
         <p>
             Note which clearance applies: DRC uses the larger of the two nets' clearances, so a fine pitch escape running
@@ -698,17 +672,14 @@
         <p>
             Bootstrap and feedback get the same treatment, at 8 mm max each. These nets are laid first and locked, and
             later passes leave locked copper alone. Each one is measured against its limits on the board and again on
-            the gerbers, and drawn by itself so I can look at it. If a critical net can't be laid inside its limits,
-            the route stops before the router starts, because that is a placement to change. The limits are rules of
-            thumb, not a simulation.
+            the gerbers, and drawn by itself so I can look at it. If a critical net can't be laid inside its limits, the route stops before the router even starts, because that means the placement has to change. The limits are rules of thumb, not a simulation.
         </p>
         <p>
             Everything else goes to Freerouting, single threaded, version pinned, and headless under <code>xvfb-run</code>.
         </p>
         <ul>
             <li>
-                <strong><code>-mt 1</code>.</strong> Freerouting warns that multithreaded optimisation can introduce clearance violations, and it does. On the data logger <code>-mt 4</code> gave about 20 DRC errors; <code>-mt 1</code> on the
-                same input gave zero, and finished faster (61 s vs 210 s) because it stops when it stops improving
+                <strong><code>-mt 1</code>.</strong> Freerouting warns that multithreaded optimisation can introduce clearance violations, and it does. On the data logger <code>-mt 4</code> gave about 20 DRC errors. <code>-mt 1</code> on the same input gave zero and finished faster (61 s vs 210 s) because it stops when it stops improving
                 instead of running all the passes.
             </li>
             <li><strong>Foreground.</strong> Backgrounded, it opens the file and exits without routing.</li>
@@ -725,9 +696,7 @@
             </li>
         </ul>
         <p>
-            I get better results from constraining Freerouting than from trying other routers. Lock the critical nets, mark plane layers unroutable when you export the DSN, and let it do the rest. Then judge the run by its JSON output: the segment count must climb, the unfixed list names the nets completion couldn't finish,
-            and the DRC block shows violation <em>kinds</em> across five runs. Stable kinds are real; unstable ones are
-            DRC nondeterminism.
+            I get better results from constraining Freerouting than from trying other routers. Lock the critical nets, mark plane layers unroutable when you export the DSN, and let it do the rest. Then judge the run by its JSON output. The segment count has to climb, the unfixed list names the nets completion couldn't finish, and the DRC block shows violation <em>kinds</em> across five runs. If a kind shows up every time it is real, and if it comes and goes it is DRC being nondeterministic.
         </p>
 
         <blockquote>
@@ -737,17 +706,16 @@
         <p>
             Getting this board from first placement to zero clearance violations took about 19 rounds, each one an edit
             to <code>board.toml</code> and a rebuild. Placement alone went 26 errors, then 10, then 6, then
-            warnings-only over four iterations. Several of those rounds needed judgment that no checker supplied. Three are worth knowing before you start.
+            warnings-only over four iterations. Several of those rounds needed judgment that no checker was going to give me. These three are worth knowing before you start.
         </p>
         <p class="lead-in">
             <strong>A pour in the DSN is a wall.</strong> A bounded pour exported to the DSN is fixed copper as far as the router is concerned, and it will not cut through it. The VIN pour on this board reached one pad column past
             the buck and closed off the corridor east of the chip. So the router took the only path left, which shoved
-            the switch node under the chip and past the feedback pad &mdash; the worst place on the board for it to go.
+            the switch node under the chip and past the feedback pad, which is the worst place on the board for it to go.
             The same violation came back for about six rounds while I adjusted router settings. The fix was to shrink the pour.
         </p>
         <p>
-            The exporter now leaves surface pours out of the DSN and refills them after routing, which trades one
-            problem for another. The router can't see the pour, so it cuts it. Every piece is still the right net and
+            The exporter now leaves surface pours out of the DSN and refills them after routing, which fixed that and gave me a different problem. The router can't see the pour, so it cuts it. Every piece is still the right net and
             DRC stays clean while a power rail turns into patches joined through single vias. So one gate counts the pieces of every pour and fails over the limit you set, and another measures the copper along a high current path at its narrowest place.
         </p>
         <p class="lead-in">
@@ -755,7 +723,7 @@
             compensation network started north of the buck, which is where they sit on the schematic. Their pins leave
             the chip south and east. The router's only short path back grazed pads the whole way, and that was the last
             cluster of clearance errors on the board. Putting them into a row south of the chip, each rotation chosen so
-            the pad carrying a net faces the track coming into it, cleared them. Rotation is part of placement: a part in the right position facing the wrong way routes as badly as one in the wrong position.
+            the pad carrying a net faces the track coming into it, cleared them. Rotation is part of placement, so a part in the right spot facing the wrong way routes just as badly as one in the wrong spot.
         </p>
         <p class="lead-in">
             <strong>Congestion is a floorplan problem.</strong> When completion leaves nets unfixed it usually means a
@@ -764,7 +732,7 @@
             cross against tracks that fit. It takes seconds.
         </p>
         <p>
-            Four smaller traps, in the order I'd want to be warned about them. KiCad 10 writes the
+            There are also four smaller traps, in the order I'd want to be warned about them. KiCad 10 writes the
             netclass name <code>"Power,Default"</code>, and the comma splits the token in the Specctra DSN, so the
             router reads a class that isn't there and those nets route at the default width. A second
             <code>pcbnew.LoadBoard</code> after editing zones hands back a bare <code>SwigPyObject</code> with no
@@ -780,10 +748,9 @@
         <h2 id="checking">Checking</h2>
         <p>Six levels. Each one catches things the one above it passes.</p>
         <p class="lead-in">
-            <strong>Level 0, the generator checks itself.</strong> Round trip diff of the schematic against the CSV. Every
-            node matches or the build fails.
+            <strong>Level 0, the generator checks itself.</strong> Round trip diff of the schematic against the CSV. If a node doesn't match, the build fails.
         </p>
-        <p><strong>Level 1, ERC.</strong> Cheap, doesn't catch much, run it anyway.</p>
+        <p><strong>Level 1, ERC.</strong> It is cheap and doesn't catch much, but run it anyway.</p>
         <p class="lead-in">
             <strong>Level 2, DRC, sampled.</strong> DRC isn't deterministic. Twelve runs on one unmodified file gave me a
             violation 0 times in nine runs, once in two, twice in one, with totals moving by plus or minus 2. Run it five
@@ -831,7 +798,7 @@
             <li>The board outline lands where the config says it does, so coordinate rules aren't looking at empty space</li>
         </ul>
         <p>
-            One PASS or FAIL per line, non-zero exit if anything fails, run after every export. Rules you haven't configured report SKIP instead of PASS, so a missing check can't be mistaken for a passing one.
+            It prints one PASS or FAIL per line, exits non-zero if anything fails, and runs after every export. Rules you haven't configured report SKIP instead of PASS, so a missing check can't be mistaken for a passing one.
         </p>
         <p class="lead-in">
             <strong>Level 5, the assembly files and the fab's own data.</strong> The gerbers can be perfect and the
@@ -843,9 +810,7 @@
             capabilities, not to the project's own DRC rules.
         </p>
         <p>
-            This is the level that refuses the inductor. A wrong pad size breaks no rule: the net is right, every
-            clearance holds, and DRC compares the board with a footprint that carries the same mistake. ERC, DRC and
-            the gerber checker all share that assumption. You need one source the pipeline didn't write.
+            This is the level that refuses the inductor. A wrong pad size doesn't break any rule, since the net is right, every clearance holds, and DRC compares the board with a footprint that has the same mistake in it. ERC and the gerber checker have the same blind spot, so you need at least one source that the pipeline didn't write.
         </p>
         <p>
             <code>make check</code> now runs twelve gates over all of this. Two more that DRC can't do for you:
@@ -883,10 +848,7 @@
             <li>Since then, the assembly check refuses it for the inductor's pads, so <code>make check</code> no longer passes</li>
         </ul>
         <p>
-            That ledger is the first thing I'd read when reviewing someone else's board. Read the reasons, don't just
-            check that there are some. In August this ledger had 17 entries, and four of them said the Qwiic
-            connector's pads sat at the board edge by design. They sat there because the connector was in backwards.
-            The violation was real and the written reason was wrong. Each entry now names its exact parts in
+            That ledger is the first thing I'd read when reviewing someone else's board, and actually read the reasons, because one of mine was wrong. In August mine had 17 entries, and four of them said the Qwiic connector's pads sat at the board edge by design. They sat there because the connector was in backwards. Each entry now names its exact parts in
             <code>board.toml</code>, and one that stops matching fails the check.
         </p>
 
@@ -901,8 +863,8 @@
             <strong>Save the exact files you order.</strong> That means the literal package, not a regenerated copy.
             Auditing an order only means something if you can prove the zip you're reading is identical to what shipped.
         </p>
-        <p><strong>Don't trust what a tool says about itself.</strong> Verify with an independent check.</p>
-        <p><strong>Don't wave off a warning from a checker.</strong> Dismissing it replaces a measurement with an assumption.</p>
+        <p><strong>Don't trust what a tool says about itself.</strong> Check it with something else.</p>
+        <p><strong>Don't wave off a warning from a checker.</strong> If you do, you are swapping a measurement for an assumption.</p>
         <p class="lead-in">
             <strong>Don't assume generated defaults match your names.</strong> Netclass patterns, layer names, part
             rotation conventions. Nothing errors, the output is just wrong.
@@ -922,27 +884,20 @@
             inside. One "datasheet" download turned out to be an ISO certificate.
         </p>
         <p class="lead-in">
-            <strong>Stop twice before the netlist.</strong> The agent interviews you, then stops. It writes the plan,
-            then stops. Those two stops are where wrong assumptions get caught cheaply. Without them, an idea-to-board prompt produces sixty
-            confident rows of hallucinated pin numbers, and you find out when the boards arrive.
+            <strong>Stop twice before the netlist.</strong> The agent interviews you, then stops. It writes the plan, then stops again. Those two stops are the cheapest place to catch a wrong assumption. Without them an idea-to-board prompt gives you sixty confident rows of hallucinated pin numbers, and you find out when the boards arrive.
         </p>
 
         <h2 id="what-this-gets-you">What this gets you</h2>
         <p>
-            A build that goes from CSV to gerbers repeatably. A written reason behind every real part choice. Sources
-            cited for everything. A checker that runs on every export, and an assembly check against the fab's own library. Respins in hours instead of days, because
-            the fixes are in code.
+            You get a build that goes from CSV to gerbers the same way every time, with a written reason and a source behind every real part choice. A checker runs on every export, and the assembly files get checked against the fab's own library. Respins take hours instead of days because the fixes are in code.
         </p>
         <p>
-            Almost every failure in this post is a failure of observation, not of reasoning: corrupted pad coordinates, dropped rotations, a fanout that doesn't check its own spacing, signals on a
-            reference plane, text off the board, fiducials in a keepout, thin power traces. In each case the agent's intent was right, and it had no way to see that the output didn't match. The pipeline works because every check parses a file instead of asking the agent to look at the board.
+            In almost every failure in this post the agent had the right idea and just couldn't see that the output didn't match. That covers the corrupted pad coordinates, the dropped rotations, signals on a reference plane, text off the board, fiducials in a keepout and thin power traces. This works because every check parses a file instead of asking the agent to look at the board.
         </p>
         <p>
-            One gap remains that no pipeline closes. A board can pass every gate I know how to write and still not
-            work. Two of the gates can't close until the order is placed: re-verify every part in stock
-            at order time, and commit the ordered files byte for byte. After that it either powers on, or the failure becomes a new check and an entry in the next revision plan.
+            However, a board can pass every gate I know how to write and still not work. Two of the gates can't even close until you order, since you have to check stock again at order time and commit the exact files you sent. After that it either powers on, or the failure becomes a new check and goes in the next revision plan.
         </p>
-        <p>None of this replaces bring-up. A design that passes six levels of checks is consistent with itself and with the fab's data, and only a powered board shows that it works.</p>
+        <p>None of this replaces bring-up. You still have to power the board and see if it works.</p>
 
         <h2 id="tools">Tools</h2>
         <ul class="tool-grid">
@@ -950,14 +905,12 @@
                 <a href="https://github.com/ramalamadingdong/pcb-agent" target="_blank" rel="noreferrer">pcb-agent</a>,
                 mine. Everything in this post: the build passes, six slash commands, <code>board.toml</code>, the
                 checker, and this board as the worked example. GPL-3.0, because the build passes import
-                <code>pcbnew</code>. Developed and verified on Linux and WSL with Docker; macOS is untested and native
-                Windows isn't a path. Start at
+                <code>pcbnew</code>. I develop and test it on Linux and WSL with Docker. macOS is untested, and on Windows you need WSL. Start at
                 <a href="https://github.com/ramalamadingdong/pcb-agent/blob/main/docs/end-to-end.md" target="_blank" rel="noreferrer">docs/end-to-end.md</a>.
             </li>
             <li>
                 <a href="https://github.com/ramalamadingdong/gerber-check" target="_blank" rel="noreferrer">gerber-check</a>,
-                mine. Level 4 on its own: one file, no dependencies, doesn't need KiCad, runs on a fab package out of any
-                tool. Non-zero exit, so it drops straight into a Makefile or a pre-order gate. MIT.
+                mine. Level 4 on its own. It is one file with no dependencies, it doesn't need KiCad, and it runs on a fab package out of any tool. Non-zero exit, so it drops straight into a Makefile or a pre-order gate. MIT.
             </li>
             <li>
                 <a href="https://github.com/aklofas/kicad-happy" target="_blank" rel="noreferrer">kicad-happy</a>
