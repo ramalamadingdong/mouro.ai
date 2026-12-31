@@ -44,7 +44,7 @@
         <p><a class="text-link" href="/projects/#pcb-agent">Back to projects</a></p>
         <h1>Designing a circuit board end to end with an AI agent</h1>
         <p class="post-deck">Parts, netlist, placement, routing, gerbers. I review, it does the work.</p>
-        <p class="post-meta"><time datetime="2026-08-16">August 16, 2026</time>, updated <time datetime="2026-11-15">November 15, 2026</time>. 24 min read.</p>
+        <p class="post-meta"><time datetime="2026-08-16">August 16, 2026</time>, updated <time datetime="2026-12-31">December 31, 2026</time>. 29 min read.</p>
         <p class="stack"><span class="stack-label">Topics</span>KiCad, AI Agents, Hardware, Claude Code, PCB</p>
     </header>
 
@@ -57,9 +57,10 @@
                 one coordinate frame.</li>
             <li>The build is a chain of idempotent passes. Routing is a separate script off a snapshot, so placement
                 can be re-run without paying for a re-route.</li>
-            <li>Freerouting, single threaded and constrained: plane layers marked unroutable, anything critical
-                pre-routed as fixed copper.</li>
-            <li>Five levels of checking. The last one parses the exported gerbers, because those are the files the factory builds from.</li>
+            <li>The nets that decide whether the circuit works (switch node, bootstrap, feedback) are declared with limits,
+                laid first and locked. Freerouting gets what's left, single threaded, with the plane layers unroutable.</li>
+            <li>Six levels of checking. Level 4 parses the exported gerbers, because those are the files the factory
+                builds from. Level 5 holds the BOM and placement file to the fab's own part data.</li>
             <li>Fixes go in the pipeline, never in the board file. The next rebuild wipes anything done by hand.</li>
         </ul>
 
@@ -79,19 +80,19 @@
             </li>
             <li class="stage">
                 <span class="stage-name">routed</span>
-                <span class="stage-note">Freerouting, <code>-mt 1</code></span>
+                <span class="stage-note">critical nets, then Freerouting</span>
                 <span class="stage-gate">DRC &times;5</span>
             </li>
             <li class="stage">
-                <span class="stage-name">gerbers</span>
-                <span class="stage-note">what the factory builds</span>
-                <span class="stage-gate">validate_gerbers</span>
+                <span class="stage-name">fab package</span>
+                <span class="stage-note">gerbers, drill, BOM, CPL</span>
+                <span class="stage-gate">assembly + 12 gates</span>
             </li>
         </ol>
 
         <p class="tldr-tail">
             All of it is public, and the board this post walks through is in the repo. You can clone it, build it, and
-            get the same gates. I have manufactured 6 board designs with this pipeline.
+            run the same gates. I have manufactured 6 board designs with this pipeline.
         </p>
     </aside>
 
@@ -119,7 +120,7 @@
             This is the setup I use to have an AI agent design a whole PCB: it picks the parts, writes the netlist, places and routes the board, and exports gerbers a fab will build. My job is review.
         </p>
         <p>
-            The pipeline is public, and so is the board I use as the example throughout. Clone the repo, run four commands, and you should get the same output I did.
+            The pipeline is public, and so is the board I use as the example throughout. Clone the repo, run a few commands, and you can check the work yourself.
         </p>
 
         <aside class="post-update" aria-labelledby="status-heading">
@@ -135,9 +136,20 @@
                 Passing the pre-order gates means the design files are consistent with each other and with the rules I wrote. It does not mean a board works.
             </p>
             <p>
+                <strong>Update, December 31, 2026. Don't order the example board as it is in the repo.</strong> The
+                pads under its inductor are half as long as Sunlord's land drawing asks for. The footprint took the
+                2.8 mm gap between the pads for their length, which should be 5.7 mm. Every copper check passed it.
+                The new assembly check, which compares each part with the fab's own footprint, is the one that
+                refuses it. A corrected footprint is still to come, and this example has not been fabricated. It is there to build,
+                route and check, and I use the inductor below as the example of what DRC can't see.
+            </p>
+            <p>
+                This version also brings the post up to date with the repo: critical nets, the assembly check, the
+                fab's limits, and the current sign-off numbers.
+            </p>
+            <p>
                 <strong>Update, November 15, 2026.</strong> I have now manufactured 6 board designs with this
-                pipeline. Earlier versions of this post described the example board as not yet built, and I
-                have removed those lines. The example is still the one you can clone, build and check yourself.
+                pipeline.
             </p>
             <p>
                 <strong>Update, September 30, 2026.</strong> A month after sign-off, three new gates found three
@@ -145,8 +157,7 @@
                 into the board. Sixteen pads on eight rotated passives lay along the part axis instead of across it.
                 And the completion pass had laid about 200 redundant segments and 69 vias on nets that were already
                 routed, because its connectivity model never joined a segment's two ends. All three are fixed and
-                now gated, and the example was rebuilt from <code>netlist.csv</code>. The sign-off numbers further
-                down are the August ones; the repo README has the current set.
+                now gated, and the example was rebuilt from <code>netlist.csv</code>.
             </p>
         </aside>
 
@@ -157,6 +168,55 @@
             stack's current and bus voltage over I&sup2;C, four BSS138 level-shift channels between the UNO Q's 3.3 V
             headers and 5 V peripherals, Qwiic passthrough, an RGB status LED. Four layers, top side only, 24 BOM lines.
         </p>
+
+        <figure class="post-figure">
+            <img src="/static/img/pcb/unoq-power-shield.jpg" width="1176" height="1176" loading="lazy" alt="KiCad 3D render of the shield: the buck converter and its input parts at the lower left, four level-shift transistors at the lower right, header strips down both sides.">
+            <figcaption>
+                KiCad's render of the design files, not a photo. The two bare pads between D1 and C8 are L1, the inductor
+                with the wrong land pattern.
+            </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Spec</th>
+                        <th>This board</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Outline</td>
+                        <td>68.58 &times; 53.34 mm, UNO form factor</td>
+                    </tr>
+                    <tr>
+                        <td>Stackup</td>
+                        <td>F.Cu signals and VIN pours, In1 solid GND, In2 5 V plane, B.Cu signals</td>
+                    </tr>
+                    <tr>
+                        <td>Input</td>
+                        <td>7&ndash;24 V, AO4407A P-FET for reverse polarity, V<sub>GS</sub> clamped at about 12 V</td>
+                    </tr>
+                    <tr>
+                        <td>5 V rail</td>
+                        <td>TPS54331 at 570 kHz, 10 &micro;H, 1.5 A continuous budget</td>
+                    </tr>
+                    <tr>
+                        <td>Current sense</td>
+                        <td>INA226, 10 m&Omega; high side shunt, 0.25 mA per LSB</td>
+                    </tr>
+                    <tr>
+                        <td>Level shift</td>
+                        <td>4&times; BSS138 with 10 k pull-ups, good to about 300 kHz. Not for NeoPixels or fast SPI</td>
+                    </tr>
+                    <tr>
+                        <td>Size of the job</td>
+                        <td>49 components, 159 pins in the netlist</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
         <p>
             The circuit is ordinary on purpose, but the layout is not easy. A switching converter sits a few millimetres
             from a 0.5 mm pitch part, inside the UNO form factor &mdash; which fixes the outline, the four mounting
@@ -322,13 +382,47 @@
         </p>
 
         <h3>Have it do the capacity math</h3>
-        <p>
-            Same session, before layout. On this board that's a worst-case VIN current of 3.6 A at the low end of the
-            input range, designed to 4 A, which IPC-2221 turns into a 2.0 mm conductor at 1 oz external copper for a
-            10 &deg;C rise. The shunt is 10 m&Omega;, so 4 A puts 40 mV across it &mdash; 49% of the INA226's
-            &plusmn;81.92 mV range, which leaves headroom above and resolution below. Inductor ripple works out at 0.69 A peak to peak
-            worst case, so peak current is 1.9 A against a 3.2 A saturation rating.
-        </p>
+        <p>Same session, before layout. For this board:</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Question</th>
+                        <th>Arithmetic</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Worst-case VIN current, at 7 V in</td>
+                        <td>15 W / 0.9 / 7 V for the UNO Q, plus 5 V &times; 1.5 A / 0.9 / 7 V for the shield</td>
+                        <td>3.6 A, designed to 4 A</td>
+                    </tr>
+                    <tr>
+                        <td>Conductor for 4 A</td>
+                        <td>IPC-2221, 1 oz external, 10 &deg;C rise: 110 mil&sup2;</td>
+                        <td>2.0 mm</td>
+                    </tr>
+                    <tr>
+                        <td>Shunt range</td>
+                        <td>4 A &times; 10 m&Omega; = 40 mV, against &plusmn;81.92 mV on the INA226</td>
+                        <td>49%, headroom above and resolution below</td>
+                    </tr>
+                    <tr>
+                        <td>Inductor ripple, at 24 V in</td>
+                        <td>5 V &times; (1 &minus; 5/24) / (10 &micro;H &times; 570 kHz)</td>
+                        <td>0.69 A peak to peak</td>
+                    </tr>
+                    <tr>
+                        <td>Inductor peak</td>
+                        <td>1.5 A + 0.69 A / 2</td>
+                        <td>1.9 A, against 3.2 A saturation</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
         <p>
             The calculation earns its place in the cases where the answer is bad. On the data logger the logging rate was
             21 MB/hour into an 896 kB filesystem, which is two and a half minutes of recording. That's why that board
@@ -435,6 +529,11 @@
             text said two terminals while the land drawing in the same PDF showed three pads, because the feed terminal
             sits on a split pad pair. A two pad footprint ships a dead antenna on a board that's otherwise fine.
         </p>
+        <p>
+            Opening the drawing isn't enough if you misread it. The inductor on this board has that exact fault: the
+            drawing gives pads of 1.7 &times; 5.7 mm with 2.8 mm between them, and the footprint got
+            1.7 &times; 2.8 mm. That is why land patterns now get checked against the fab's library as well.
+        </p>
 
         <blockquote>
             <p>
@@ -462,7 +561,13 @@
 <pre><code><span class="tok-cmd">git</span> <span class="tok-flag">clone</span> https://github.com/ramalamadingdong/pcb-agent &amp;&amp; <span class="tok-cmd">cd</span> pcb-agent
 <span class="tok-cmd">python3</span> scripts/doctor.py       <span class="tok-comment"># names every missing piece and the fix</span>
 <span class="tok-cmd">make</span> <span class="tok-flag">setup</span>                      <span class="tok-comment"># builds the image, fetches the pinned jar</span>
-<span class="tok-cmd">make</span> <span class="tok-flag">build route export check</span>  <span class="tok-comment"># this board, end to end</span></code></pre>
+<span class="tok-cmd">make</span> <span class="tok-flag">-k build route export assembly check</span>  <span class="tok-comment"># this board, end to end</span></code></pre>
+
+        <p>
+            <code>assembly</code> needs the network, because it reads JLCPCB's part library. Today it stops on the
+            inductor, and <code>check</code> then refuses the package. That is the right answer for this board. The
+            <code>-k</code> lets <code>check</code> run anyway, so you see the other gates too.
+        </p>
 
         <p>
             Install KiCad natively as well if you want to <em>look</em> at a board &mdash; the container has no GUI, and
@@ -485,12 +590,14 @@
   <span class="tok-stage">fanout</span>               <span class="tok-note">dogbone escapes on the fine pitch parts</span>
   <span class="tok-stage">add_fiducials</span>        <span class="tok-note">not netlist objects, nothing else will emit them</span>
   <span class="tok-stage">add_keepouts</span>         <span class="tok-note">antenna clearance, analog islands, any layer declared a plane</span>
+  <span class="tok-stage">fix_pad_angles</span>       <span class="tok-note">again, after everything that rewrites the board</span>
   <span class="tok-stage">silk_finish</span>          <span class="tok-note">reposition every refdes on board, draw the markings</span>
   <span class="tok-stage">fill, snapshot</span>
                        <span class="tok-rule">---- separate script ----</span>
+                       <span class="tok-note">critical nets, laid and locked</span>
                        <span class="tok-note">export DSN, freerouting, import SES</span>
                        <span class="tok-note">completion passes, fill, DRC x5</span>
-                       <span class="tok-note">export_fab, validate_gerbers</span></code></pre>
+                       <span class="tok-note">export_fab, assembly_check, twelve gates</span></code></pre>
 
         <p>Four things about the shape of this.</p>
         <p class="lead-in">
@@ -533,7 +640,9 @@
             errors, and the router can't escape any pad because the pads aren't really there. The repair pass puts every
             pad back where the footprint library says it goes. <strong>Restore the rotation as well as the
             position.</strong> Pad angle in the board file is footprint rotation plus pad rotation, and if you only
-            restore coordinates then every pad on a rotated part comes out axis aligned.
+            restore coordinates then every pad on a rotated part comes out axis aligned. And match each pad to its library
+            pad by number, size and layers, never by its place in the file. A KiCad save sorts the pads, and matching by
+            index then puts copper on the wrong pins of any part with separate paste apertures.
         </p>
         <p class="lead-in">
             <strong>A net table assertion in the build.</strong> One KiCad operation rewrites the board into a stripped
@@ -572,8 +681,29 @@
         </p>
 
         <h2 id="routing">Routing, and what it actually costs</h2>
+                <p>
+            The autorouter gets the leftovers, not the board. The nets that decide whether the circuit works are
+            declared in <code>board.toml</code>, each with a reason and its limits. This is the buck's switch node, with the reason line left out:
+        </p>
+
+<pre><code><span class="tok-head">[[route.critical]]</span>
+<span class="tok-net">name</span> = <span class="tok-str">"switch_node"</span>
+<span class="tok-net">nets</span> = [<span class="tok-str">"PH"</span>]
+<span class="tok-net">width_mm</span> = 0.4
+<span class="tok-net">layers</span> = [<span class="tok-str">"F_Cu"</span>]
+<span class="tok-net">max_length_mm</span> = 20.0
+<span class="tok-net">clearance_mm</span> = 0.2
+<span class="tok-net">over_plane</span> = { net = <span class="tok-str">"GND"</span>, layer = <span class="tok-str">"In1_Cu"</span>, max_gap_mm = 0.5 }</code></pre>
+
         <p>
-            Freerouting, single threaded, version pinned, and headless under <code>xvfb-run</code>.
+            Bootstrap and feedback get the same treatment, at 8 mm max each. These nets are laid first and locked, and
+            later passes leave locked copper alone. Each one is measured against its limits on the board and again on
+            the gerbers, and drawn by itself so I can look at it. If a critical net can't be laid inside its limits,
+            the route stops before the router starts, because that is a placement to change. The limits are rules of
+            thumb, not a simulation.
+        </p>
+        <p>
+            Everything else goes to Freerouting, single threaded, version pinned, and headless under <code>xvfb-run</code>.
         </p>
         <ul>
             <li>
@@ -588,10 +718,14 @@
                 reference integrity, but it's a routing layer gone. On the data logger it left about 25% of nets
                 unrouted. Raise the pass count and finish the remainder with a completion pass.
             </li>
+            <li>
+                <strong>Expect some runs to fail.</strong> On a dense board one run often ends a net short, and which net
+                depends on tiny input changes. <code>make route</code> retries from the same snapshot and keeps the first
+                attempt that passes every gate. A retry can only tighten the input. The gates never change.
+            </li>
         </ul>
         <p>
-            I get better results from constraining Freerouting than from trying other routers. Pre-route anything critical as fixed
-            copper, mark plane layers unroutable when you export the DSN, and let it do the rest. Then judge the run by its JSON output: the segment count must climb, the unfixed list names the nets completion couldn't finish,
+            I get better results from constraining Freerouting than from trying other routers. Lock the critical nets, mark plane layers unroutable when you export the DSN, and let it do the rest. Then judge the run by its JSON output: the segment count must climb, the unfixed list names the nets completion couldn't finish,
             and the DRC block shows violation <em>kinds</em> across five runs. Stable kinds are real; unstable ones are
             DRC nondeterminism.
         </p>
@@ -606,11 +740,15 @@
             warnings-only over four iterations. Several of those rounds needed judgment that no checker supplied. Three are worth knowing before you start.
         </p>
         <p class="lead-in">
-            <strong>The router cannot cross a pour.</strong> A bounded pour exported to the DSN is fixed copper as far as the
-            router is concerned, and it will not cut through it. The VIN pour on this board reached one pad column past
+            <strong>A pour in the DSN is a wall.</strong> A bounded pour exported to the DSN is fixed copper as far as the router is concerned, and it will not cut through it. The VIN pour on this board reached one pad column past
             the buck and closed off the corridor east of the chip. So the router took the only path left, which shoved
             the switch node under the chip and past the feedback pad &mdash; the worst place on the board for it to go.
             The same violation came back for about six rounds while I adjusted router settings. The fix was to shrink the pour.
+        </p>
+        <p>
+            The exporter now leaves surface pours out of the DSN and refills them after routing, which trades one
+            problem for another. The router can't see the pour, so it cuts it. Every piece is still the right net and
+            DRC stays clean while a power rail turns into patches joined through single vias. So one gate counts the pieces of every pour and fails over the limit you set, and another measures the copper along a high current path at its narrowest place.
         </p>
         <p class="lead-in">
             <strong>Place passives by net topology, not by schematic tidiness.</strong> The feedback divider and the
@@ -622,6 +760,8 @@
         <p class="lead-in">
             <strong>Congestion is a floorplan problem.</strong> When completion leaves nets unfixed it usually means a
             corner is too tight. Give the parts room rather than fighting the router for a path that isn't there.
+            <code>make routability</code> estimates this before the router runs, cell by cell: tracks that want to
+            cross against tracks that fit. It takes seconds.
         </p>
         <p>
             Four smaller traps, in the order I'd want to be warned about them. KiCad 10 writes the
@@ -638,7 +778,7 @@
         </p>
 
         <h2 id="checking">Checking</h2>
-        <p>Five levels. Each one catches things the one above it passes.</p>
+        <p>Six levels. Each one catches things the one above it passes.</p>
         <p class="lead-in">
             <strong>Level 0, the generator checks itself.</strong> Round trip diff of the schematic against the CSV. Every
             node matches or the build fails.
@@ -679,6 +819,8 @@
         </ul>
         <p>So the script reads the exported package and checks:</p>
         <ul>
+            <li>Every net is one piece of copper and no two nets are joined, held to <code>netlist.csv</code> pin by pin</li>
+            <li>Holes land in their pads, and the mask and paste openings are where the pads are</li>
             <li>No signal draws on layers declared planes (net tagged X2 scan)</li>
             <li>Drill file has every mounting hole at the right size and position</li>
             <li>Every keepout actually clear, on all four layers</li>
@@ -691,6 +833,34 @@
         <p>
             One PASS or FAIL per line, non-zero exit if anything fails, run after every export. Rules you haven't configured report SKIP instead of PASS, so a missing check can't be mistaken for a passing one.
         </p>
+        <p class="lead-in">
+            <strong>Level 5, the assembly files and the fab's own data.</strong> The gerbers can be perfect and the
+            boards still come back scrap, because the fab places <em>its</em> footprint at the position and rotation in
+            your CPL, and its footprint isn't always drawn the way round KiCad's is. On a dense 96 part board the gerbers passed
+            every gate while the placement file was wrong for eight parts. So <code>make assembly</code> lays JLCPCB's
+            library footprint for each part number over mine and compares rotation, offset, pads, holes, pin names and
+            value. It checks stock too. <code>make fab-limits</code> holds the board to the fab's published
+            capabilities, not to the project's own DRC rules.
+        </p>
+        <p>
+            This is the level that refuses the inductor. A wrong pad size breaks no rule: the net is right, every
+            clearance holds, and DRC compares the board with a footprint that carries the same mistake. ERC, DRC and
+            the gerber checker all share that assumption. You need one source the pipeline didn't write.
+        </p>
+        <p>
+            <code>make check</code> now runs twelve gates over all of this. Two more that DRC can't do for you:
+        </p>
+        <ul>
+            <li>
+                <strong>Touching is not joined.</strong> Two pours of one net can share an edge and no area. DRC calls
+                that connected, but the gerber specification lets a reader open it up. The check shrinks every shape by
+                half a micron and fails a net that comes apart.
+            </li>
+            <li>
+                <strong>Can a person plug the cable in?</strong> The placement check works out which way each connector
+                really faces, whether it reaches the board edge, and whether a screw head is in the way.
+            </li>
+        </ul>
 
         <blockquote>
             <p>
@@ -699,20 +869,25 @@
             </p>
         </blockquote>
 
-        <p>Where this board ended up, at sign-off:</p>
+        <p>Where this board stood after the September 30 rebuild, just before the inductor turned up:</p>
         <ul>
-            <li>0 unconnected, 0 clearance violations, identical across five consecutive DRC runs</li>
-            <li>Gerber checker 14 passed, 0 failed. ERC clean</li>
-            <li>All 24 JLC BOM lines verified in stock that day</li>
+            <li>0 unconnected, 0 clearance violations, 0 dangling vias, identical across five consecutive DRC runs</li>
+            <li>Gerber checker 21 passed, 0 failed. Placement check 11 passed, 0 failed. ERC clean</li>
+            <li>159 of 159 pins in the exported IPC-D-356 netlist match <code>netlist.csv</code></li>
             <li>
-                17 residual DRC items in 3 kinds, every one written down and explained: four are the Qwiic connector's
-                pads, on a part that mounts at the board edge by design; one is a header pin inside a mounting hole's
-                courtyard, both positions fixed by Arduino; twelve are courtyard grazes in the deliberately tight power
-                stage, where the bodies clear and the conservative courtyards touch
+                12 residual DRC errors in 2 kinds, every one written down and explained: one is a header pin inside a
+                mounting hole's courtyard, both positions fixed by Arduino. Eleven are courtyard overlaps, three of them
+                forced by the UNO form factor and eight in the deliberately tight power stage, where the bodies clear
+                and the conservative courtyards touch
             </li>
+            <li>Since then, the assembly check refuses it for the inductor's pads, so <code>make check</code> no longer passes</li>
         </ul>
         <p>
-            That ledger is the first thing I'd read when reviewing someone else's board. A residual violation with a written reason has been looked at; one without a reason has not.
+            That ledger is the first thing I'd read when reviewing someone else's board. Read the reasons, don't just
+            check that there are some. In August this ledger had 17 entries, and four of them said the Qwiic
+            connector's pads sat at the board edge by design. They sat there because the connector was in backwards.
+            The violation was real and the written reason was wrong. Each entry now names its exact parts in
+            <code>board.toml</code>, and one that stops matching fails the check.
         </p>
 
         <h2 id="rules">Rules</h2>
@@ -743,7 +918,8 @@
         </p>
         <p class="lead-in">
             <strong>Get the document.</strong> Pull the datasheet or the vendor library, cite it, and copy it into the
-            project so an upstream update can't quietly change your geometry later.
+            project so an upstream update can't quietly change your geometry later. Then open it and find the part number
+            inside. One "datasheet" download turned out to be an ISO certificate.
         </p>
         <p class="lead-in">
             <strong>Stop twice before the netlist.</strong> The agent interviews you, then stops. It writes the plan,
@@ -754,7 +930,7 @@
         <h2 id="what-this-gets-you">What this gets you</h2>
         <p>
             A build that goes from CSV to gerbers repeatably. A written reason behind every real part choice. Sources
-            cited for everything. A gerber checker that runs on every export. Respins in hours instead of days, because
+            cited for everything. A checker that runs on every export, and an assembly check against the fab's own library. Respins in hours instead of days, because
             the fixes are in code.
         </p>
         <p>
@@ -766,17 +942,17 @@
             work. Two of the gates can't close until the order is placed: re-verify every part in stock
             at order time, and commit the ordered files byte for byte. After that it either powers on, or the failure becomes a new check and an entry in the next revision plan.
         </p>
-        <p>None of this replaces bring-up. A design that passes five levels of checks is consistent with itself, and only a powered board shows that it works.</p>
+        <p>None of this replaces bring-up. A design that passes six levels of checks is consistent with itself and with the fab's data, and only a powered board shows that it works.</p>
 
         <h2 id="tools">Tools</h2>
         <ul class="tool-grid">
             <li>
                 <a href="https://github.com/ramalamadingdong/pcb-agent" target="_blank" rel="noreferrer">pcb-agent</a>,
-                mine. Everything in this post: the build passes, five slash commands, <code>board.toml</code>, the
+                mine. Everything in this post: the build passes, six slash commands, <code>board.toml</code>, the
                 checker, and this board as the worked example. GPL-3.0, because the build passes import
                 <code>pcbnew</code>. Developed and verified on Linux and WSL with Docker; macOS is untested and native
                 Windows isn't a path. Start at
-                <a href="https://github.com/ramalamadingdong/pcb-agent/blob/master/docs/end-to-end.md" target="_blank" rel="noreferrer">docs/end-to-end.md</a>.
+                <a href="https://github.com/ramalamadingdong/pcb-agent/blob/main/docs/end-to-end.md" target="_blank" rel="noreferrer">docs/end-to-end.md</a>.
             </li>
             <li>
                 <a href="https://github.com/ramalamadingdong/gerber-check" target="_blank" rel="noreferrer">gerber-check</a>,

@@ -116,13 +116,14 @@
         <p>
             pcb-agent is an agent workflow that designs a circuit board end to end: parts, netlist, placement,
             routing, and fab-ready Gerbers. My job is review. It is packaged as a Claude Code plugin with
-            <code>/new-board</code>, <code>/build</code>, <code>/route</code>, <code>/check</code>, and
-            <code>/doctor</code>.
+            <code>/new-board</code>, <code>/build</code>, <code>/route</code>, <code>/check</code>,
+            <code>/improve-placement</code>, and <code>/doctor</code>.
         </p>
         <p>
             The design lives in a CSV, not in KiCad. One row per pin. Scripts build the schematic and the board
-            from it, and the build passes are idempotent, so a respin takes hours, not days. Then five levels of
-            checking, the last of which parses the exported Gerbers and drill files directly. Two human sign-off
+            from it, and the build passes are idempotent, so a respin takes hours, not days. Then six levels of
+            checking. One parses the exported Gerbers and drill files directly, and the last holds the assembly files
+            to the fab's own part data. Two human sign-off
             gates stop hallucinated pinouts.
         </p>
         <p>
