@@ -60,6 +60,11 @@ www.mouro.ai {
 		reverse_proxy 127.0.0.1:3100
 	}
 
+	# ── routes kept only on the VPS ─────────────────────────────────────────
+	# Services that aren't part of this repo. A deploy never touches that folder,
+	# and an empty or missing one is fine.
+	import /etc/caddy/routes.d/*.caddy
+
 	# ── realtime server ─────────────────────────────────────────────────────
 	handle /rt* {
 		reverse_proxy 127.0.0.1:8787

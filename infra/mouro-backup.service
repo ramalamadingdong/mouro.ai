@@ -1,0 +1,9 @@
+[Unit]
+Description=mouro.ai nightly backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mouro-backup
+Nice=10
+IOSchedulingClass=idle
