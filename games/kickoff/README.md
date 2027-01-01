@@ -9,6 +9,13 @@ code. Students go to `/kickoff`, type the code, and their robot is on the board
 while they build it. No login: the server gives each browser tab a random id.
 Never add student names or anything else about a person.
 
+**Every new season**, edit `site/kickoff/season.js` and nothing else: parts to hide,
+new names, new headings, new parts. The field and scoring come from the game file,
+which is loaded on the board and never committed.
+
+If the live connection is down, the students' page still gives a five-character robot
+code to type on the board. Keep that working when you change either page.
+
 Who can do what (tested in `server/test/realtime.test.js`):
 
 - Only the board (the host) creates a room, sees the robots in it, opens and

@@ -209,7 +209,7 @@ const colsFor = (n) => (n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5);
 function pic(id, drawn) { const n = el("span", { class: "pic" }); if (drawn) n.append(el("img", { alt: "", src: "data:image/svg+xml;utf8," + encodeURIComponent(drawn) })); else n.innerHTML = Pics.svg(id || "drive"); return n; }
 const doing = (text) => (best(text, Pics.actions) ?? best(text, Pics.mechanisms))?.id;
 const working = (text) => (best(text, Pics.mechanisms) ?? best(text, Pics.actions))?.id;
-const kindOf = (p) => (p.startsWith("x:") ? working(p.slice(2)) : p);
+const kindOf = (p) => (p.startsWith("x:") ? addedPart(p)?.looks ?? working(p.slice(2)) : p);
 const looks = (b) => b.parts.map(kindOf).filter(Boolean).concat(b.drive);
 const kept = (r) => r.parts.filter((p) => !p.cut);
 const kindsOf = (r) => looks({ drive: r.drive, parts: kept(r).map((p) => p.part) });
@@ -329,7 +329,7 @@ const VIEWS = [
     if (!S.crews.length) return middle(el("p", { class: "big", style: "font-size:2em" }, "No groups yet"), el("p", { class: "quiet" }, "Put the robots in groups first, one step back."));
     const c = S.crews.find((x) => x.id === S.aim.crew) ?? S.crews[0], r = c.robot, m = sums(r), limit = S.game?.limits.motors ?? null, cells = Math.max(limit || 0, m.motors), shots = [], members = S.bots.filter((b) => b.group === c.id); after = () => World?.portraits(shots); staged = "";
     const num = (p, k, label, max) => el("span", { class: "n", "data-l": cap(k === "breaks" ? "Breaks of 10" : label) }, el("input", { id: `${p.part}-${k}`.replace(/\W/g, "-"), class: "num small", inputmode: "numeric", autocomplete: "off", "aria-label": `${partName(p.part)}: ${label}`, value: String(k === "breaks" ? Math.round((10 - p.works) * 10) / 10 : p[k]), onfocus: (e) => e.target.select(), oninput: (e) => { const v = Math.min(max, Math.max(0, parseFloat(e.target.value) || 0)); change(() => { if (k === "breaks") p.works = 10 - v; else p[k] = v; }); } }));
-    const jobs = Object.entries(JOBS).map(([j, title]) => [j, title, r.parts.filter((p) => jobOf(p.part) === j)]).filter(([, , l]) => l.length);
+    const jobs = Object.entries(JOBS).map(([j, title]) => [j, SEASON.headings[j] ?? title, r.parts.filter((p) => jobOf(p.part) === j)]).filter(([, , l]) => l.length);
     return el("div", { class: "trade" }, el("div", { class: "side-by" },
       S.crews.length > 1 && el("p", { class: "bar-of-buttons" }, S.crews.map((x, i) => el("button", { class: x === c ? "gold" : "", onclick: () => change(() => (S.aim.crew = x.id)) }, botName(i)))),
       portrait(shots, kindsOf(r)), drivePicker(r.drive, (k) => change(() => (r.drive = k)), pic, true),
@@ -507,7 +507,7 @@ function sums(r) {
 function merge() {
   for (const c of S.crews) {
     const members = S.bots.filter((b) => b.group === c.id), have = [...new Set(members.flatMap((b) => b.parts))], r = c.robot; if (!members.length) continue;
-    const old = new Map(r.parts.map((p) => [p.part, p])), was = r.of; r.parts = have.map((part) => old.get(part) ?? { part, motors: PARTS[part]?.[1] ?? 1, works: 8, times: 0, points: 0 });
+    const old = new Map(r.parts.map((p) => [p.part, p])), was = r.of; r.parts = have.map((part) => old.get(part) ?? { part, motors: motorsOf(part), works: 8, times: 0, points: 0 });
     r.of = members.map((b) => b.id).join(); if (was !== r.of) { const n = (k) => members.filter((b) => b.drive === k).length; r.drive = Object.keys(DRIVES).sort((a, b) => n(b) - n(a))[0]; }
   }
   S.crews = S.crews.filter((c) => c.robot.name || S.bots.some((b) => b.group === c.id) || (c.robot.parts.length && !c.robot.of));
@@ -555,7 +555,7 @@ function editBot(id) {
   const b = S.bots.find((x) => x.id === id); if (!b) return; const canvas = el("canvas", { class: "shot" }), body = el("div", { class: "stack" }), odd = el("input", { maxlength: 40, placeholder: "Something we don't have? Type it, press Enter", "aria-label": "Something else on it" });
   const this_ = () => S.bots.find((x) => x.id === id), did = (fn) => { past.push(JSON.stringify(core())); fn(this_()); this_().own = true; merge(); save(); draw(); }, flip = (k) => did((b) => (b.parts = b.parts.includes(k) ? b.parts.filter((p) => p !== k) : [...b.parts, k]));
   odd.onkeydown = (e) => { if (e.key !== "Enter" || !odd.value.trim()) return; e.preventDefault(); flip(`x:${cap(odd.value.trim())}`); odd.value = ""; };
-  const draw = () => { const b = this_(); if (!b) return; body.replaceChildren(el("h3", {}, "How it drives"), drivePicker(b.drive, (k) => did((b) => (b.drive = k)), pic), partPicker((k) => b.parts.includes(k), flip, pic), el("div", { class: "bar-of-buttons" }, b.parts.filter((p) => p.startsWith("x:")).map((p) => el("button", { class: "gold", onclick: () => flip(p) }, partName(p), " ×")))); World?.portraits([{ canvas, kinds: looks(b), side: S.game?.field?.left || "blue", height: S.game?.robot?.height }]); };
+  const draw = () => { const b = this_(); if (!b) return; body.replaceChildren(el("h3", {}, "How it drives"), drivePicker(b.drive, (k) => did((b) => (b.drive = k)), pic), partPicker((k) => b.parts.includes(k), flip, pic), el("div", { class: "bar-of-buttons" }, b.parts.filter((p) => p.startsWith("x:") && !addedPart(p)).map((p) => el("button", { class: "gold", onclick: () => flip(p) }, partName(p), " ×")))); World?.portraits([{ canvas, kinds: looks(b), side: S.game?.field?.left || "blue", height: S.game?.robot?.height }]); };
   const name = el("input", { value: b.name, maxlength: 40, placeholder: "What's the robot called?", "aria-label": "Robot name", oninput: (e) => { Object.assign(this_(), { name: cap(e.target.value), own: true }); save(); } });
   openBox("Build a robot", el("div", { class: "stack" }, el("div", { class: "maker" }, World && canvas, el("div", { class: "stack" }, name, odd, el("p", { class: "bar-of-buttons" }, el("button", { class: "gold", onclick: () => newBot() }, "Next robot"), el("button", { class: "plain", onclick: () => { change(() => { const was = this_(); if (was?.live) S.gone.push(was.live); S.bots = S.bots.filter((x) => x.id !== id); merge(); }); $("box").close(); } }, "Take it off the board")))), body));
   draw(); name.focus();

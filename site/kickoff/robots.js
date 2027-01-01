@@ -5,8 +5,11 @@ const DRIVES = { swerve: ["Swerve", 8, "Goes any direction"], tank: ["Tank drive
 const PARTS = { roller: ["Roller", 1, "get"], scoop: ["Scoop", 1, "get"], claw: ["Claw", 1, "get"], suction: ["Suction cup", 1, "get"], hopper: ["Hopper", 0, "hold"], funnel: ["Funnel", 0, "hold"], conveyor: ["Conveyor", 1, "move"], arm: ["Arm", 1, "move"], elevator: ["Elevator", 2, "move"], flywheel: ["Flywheel", 2, "score"], turret: ["Turret", 1, "score"], catapult: ["Catapult", 1, "score"], dumper: ["Dumper", 1, "score"], winch: ["Hook and winch", 1, "climb"], ladder: ["Climbing hooks", 2, "climb"], pusher: ["Pusher", 0, "other"], low: ["Low frame", 0, "other"], bigwheels: ["Big wheels", 0, "other"] };
 const JOBS = { get: "Gets pieces", hold: "Holds them", move: "Moves them up", score: "Scores", climb: "Climbs", other: "Something else" };
 /** A part is one of the kinds above, or "x:" and whatever they called it. */
-const partName = (p) => (p.startsWith("x:") ? p.slice(2) : PARTS[p]?.[0] ?? p);
-const jobOf = (p) => PARTS[p]?.[2] ?? "other";
+const partName = (p) => (p.startsWith("x:") ? p.slice(2) : SEASON.names[p] ?? PARTS[p]?.[0] ?? p);
+/** A part added for this year (season.js), if that's what it is. It travels as "x:" and its name, so codes and rooms need no change. */
+const addedPart = (p) => (p.startsWith("x:") ? SEASON.add.find((a) => a.name.toLowerCase() === p.slice(2).toLowerCase()) : undefined);
+const jobOf = (p) => PARTS[p]?.[2] ?? addedPart(p)?.job ?? "other";
+const motorsOf = (p) => PARTS[p]?.[1] ?? addedPart(p)?.motors ?? 1;
 
 /** A robot as five characters, so it can get from a student's screen to the board with no server in between: four for what's
  *  on it, and a digit that catches a mistyped one. No 0, O, 1 or I. */
@@ -30,5 +33,6 @@ function fromLines(text) {
   return { robots: out, bad };
 }
 /** Everything they can tap, sorted by the job it does. `has` and `flip` say what's on and change it. */
-const partPicker = (has, flip, pic) => el("div", { class: "jobs" }, Object.entries(JOBS).map(([job, title]) => el("div", {}, el("h3", {}, title), el("div", { class: "ways picker" }, Object.entries(PARTS).filter(([, p]) => p[2] === job).map(([k, [label]]) => el("button", { "aria-pressed": String(has(k)), onclick: () => flip(k) }, pic(k), label))))));
+const partPicker = (has, flip, pic) => el("div", { class: "jobs" }, Object.entries(JOBS).map(([job, title]) => [SEASON.headings[job] ?? title, [...Object.keys(PARTS).filter((k) => PARTS[k][2] === job && (!SEASON.hide.includes(k) || has(k))).map((k) => [k, k]), ...SEASON.add.filter((a) => a.job === job).map((a) => [`x:${a.name}`, a.looks])]]).filter(([, l]) => l.length)
+  .map(([title, l]) => el("div", {}, el("h3", {}, title), el("div", { class: "ways picker" }, l.map(([k, looks]) => el("button", { "aria-pressed": String(has(k)), onclick: () => flip(k) }, pic(looks), partName(k)))))));
 const drivePicker = (now, set, pic, all) => el("div", { class: "ways picker drives" }, Object.entries(DRIVES).filter(([k]) => all || k !== "kit").map(([k, [label, , note]]) => el("button", { "aria-pressed": String(now === k), onclick: () => set(k) }, pic(k === "kit" ? "tank" : k), el("span", {}, label, el("small", { class: "quiet" }, note)))));
