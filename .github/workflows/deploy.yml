@@ -58,9 +58,11 @@ jobs:
             mkdir -p "out/rt/games/$g"
             cp "games/$g/database.rules.json" "out/rt/games/$g/"
           done
-          # Road Trip is a static page in site/, so only its realtime rules are copied here.
-          mkdir -p out/rt/games/road-trip
-          cp games/road-trip/database.rules.json out/rt/games/road-trip/
+          # Road Trip and Kickoff are static pages in site/, so only their realtime rules are copied here.
+          for g in road-trip kickoff; do
+            mkdir -p "out/rt/games/$g"
+            cp "games/$g/database.rules.json" "out/rt/games/$g/"
+          done
           cp -r infra out/web/infra
           cp -r server/src server/games.json server/package.json server/package-lock.json out/rt/server/
 
@@ -114,7 +116,7 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          for u in / /games/ /backgammon/ /gin-rummy/ /yahtzee/ /holdem/ /blackjack/ /dots/ /pawprints/ /tabby-eights/ /tall-tails/ /purr-pairs/ /kibble-bowls/ /whisker-whist/ /kitten-hop/ /knock-it-off/ /mahjong/ /games/road-trip/trivia/ /games/road-trip/photo/ /games/road-trip/homes/ /games/road-trip/categories/ /rt/health; do
+          for u in / /games/ /backgammon/ /gin-rummy/ /yahtzee/ /holdem/ /blackjack/ /dots/ /pawprints/ /tabby-eights/ /tall-tails/ /purr-pairs/ /kibble-bowls/ /whisker-whist/ /kitten-hop/ /knock-it-off/ /mahjong/ /games/road-trip/trivia/ /games/road-trip/photo/ /games/road-trip/homes/ /games/road-trip/categories/ /kickoff/ /kickoff/board/ /rt/health; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://mouro.ai$u")
             echo "$u → $code"; [ "$code" = 200 ]
           done

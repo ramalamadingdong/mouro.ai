@@ -1,0 +1,61 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && data.child('meta/host').val() === auth.uid",
+        ".write": "auth != null && (($code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && !data.exists() && newData.child('meta/host').val() === auth.uid && newData.child('meta').hasChildren(['host', 'createdAt', 'updatedAt', 'open']) && !newData.hasChild('bots')) || (!newData.exists() && data.child('meta/host').val() === auth.uid))",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && newData.hasChild('meta')",
+        "meta": {
+          ".validate": "newData.hasChildren(['host', 'createdAt', 'updatedAt', 'open'])",
+          "host": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128 && (!data.exists() || newData.val() === data.val())"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : (newData.val() <= now + 86400000 && newData.val() > now - 86400000))"
+          },
+          "updatedAt": {
+            ".write": "auth != null && newData.isNumber() && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid",
+            ".validate": "newData.isNumber() && newData.val() <= now + 86400000 && newData.val() > now - 86400000"
+          },
+          "open": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.isBoolean() && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid",
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "bots": {
+          "$id": {
+            ".write": "auth != null && root.child('rooms').child($code).child('meta').child('open').val() === true && newData.exists() && $id.length === auth.uid.length + 2 && $id.beginsWith(auth.uid + '_') && $id.matches(/_[0-9]$/)",
+            ".validate": "newData.hasChildren(['drive', 'at']) && $id.length <= 130",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "drive": {
+              ".validate": "newData.isString() && newData.val().matches(/^(swerve|tank|kit)$/)"
+            },
+            "parts": {
+              ".validate": "newData.isString() && newData.val().length <= 240 && newData.val().matches(/^([a-z]+(,[a-z]+)*)?$/)"
+            },
+            "odd": {
+              ".validate": "newData.isString() && newData.val().length <= 250"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 100000000000000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
