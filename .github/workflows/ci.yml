@@ -47,7 +47,7 @@ jobs:
       # the repo, add them to the key.
       - name: Reuse the tested build if nothing changed
         id: dist
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: games/${{ matrix.game }}/dist
           key: dist-${{ matrix.game }}-${{ hashFiles(format('games/{0}/**', matrix.game), 'packages/realtime/**', '.github/workflows/ci.yml') }}
@@ -61,7 +61,7 @@ jobs:
       - name: Reuse installed packages if the lockfile is unchanged
         id: modules
         if: steps.dist.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: games/${{ matrix.game }}/node_modules
           key: modules-${{ matrix.game }}-${{ runner.os }}-node24-${{ hashFiles(format('games/{0}/package-lock.json', matrix.game)) }}
