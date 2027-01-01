@@ -16,6 +16,15 @@ which is loaded on the board and never committed.
 If the live connection is down, the students' page still gives a five-character robot
 code to type on the board. Keep that working when you change either page.
 
+## The link to Claude
+
+In the board's Menu, **Connect Claude** makes a 32-character code and copies it.
+Whoever has the code can put a game file on that board and read what the room has
+said (`GET` and `PUT /rt/kickoff/board`, in `server/src/kickoff.js`), and nothing
+else: no robots changed, no steps moved. **Disconnect Claude** ends it for good.
+Only a hash of the code is stored, a board idle for a day is forgotten, and the
+code never goes in this repository.
+
 Who can do what (tested in `server/test/realtime.test.js`):
 
 - Only the board (the host) creates a room, sees the robots in it, opens and

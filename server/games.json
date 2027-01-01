@@ -15,5 +15,5 @@
   { "name": "knock-it-off", "rules": "games/knock-it-off/database.rules.json", "reap": ["rooms"] },
   { "name": "mahjong", "rules": "games/mahjong/database.rules.json", "reap": ["rooms"] },
   { "name": "road-trip", "rules": "games/road-trip/database.rules.json", "reap": ["rooms"] },
-  { "name": "kickoff", "rules": "games/kickoff/database.rules.json", "reap": ["rooms"] }
+  { "name": "kickoff", "rules": "games/kickoff/database.rules.json", "reap": ["rooms", "links"] }
 ]

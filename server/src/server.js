@@ -18,6 +18,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { GameDb } from './db.js';
+import { handleKickoff } from './kickoff.js';
 import { canonical, fromStore, getAt, resolveServerValues, splitPath, toStore, validKey, validKeys } from './tree.js';
 
 const DAY_MS = 86_400_000;
@@ -83,6 +84,11 @@ export function createRealtimeServer({ store, games, secret, log = () => {}, net
     // Homes for sale near the car, for the road trip games (see homes.js).
     if (homes && /^\/rt\/homes(\?|$)/.test(req.url ?? '')) {
       homes.handle(req, res);
+      return;
+    }
+    // Claude's way in to a kickoff board whose owner gave it the code (see kickoff.js).
+    if (dbs.has('kickoff') && req.url === '/rt/kickoff/board') {
+      handleKickoff(dbs.get('kickoff'), req, res);
       return;
     }
     res.writeHead(404).end();
