@@ -51,7 +51,7 @@ let db = null, warned = false;
 
 function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function save() {
-  clearTimeout(soon.room); soon.room = setTimeout(tellClaude, 2000);
+  clearTimeout(soon.room); soon.room = setTimeout(tellClaude, 2000); if (linked) linkSay();
   for (const k of NAMES) { const now = canon(cut(k)); if (now !== seen[k]) { seen[k] = now; S.at[k] = Math.max(Date.now(), (S.at[k] ?? 0) + 1); push(k); } }
   keep();
 }
@@ -516,7 +516,7 @@ function newBot(name = "") { let id; change(() => { S.bots.push({ id: (id = newe
 // --- Live: students build at /kickoff, and the robots turn up here while they do ----------------------------------------------------------
 let live = null, up = false, arrivals = null, unwatch = null, redraw = 0, roomAt = "";
 /** The room opens the first time somebody gets to "Build robots". It's gone from the server a day after the board was last open. */
-function goLive() { if (LIVE_HERE && !live) live = Live(localStorage, (ok) => { up = ok; if (ok) enter(); if (building()) render(); }); }
+function goLive() { if (LIVE_HERE && !live) live = Live(localStorage, (ok) => { up = ok; if (ok) { if (S.room || building()) enter(); linkUp(); } if (building()) render(); }); }
 const building = () => STEPS[S.step].name === "Build robots" || STEPS[S.step].name === "Group them";
 async function enter() {
   S.room ||= { code: roomCode(), open: true }; const { code, open } = S.room, now = Date.now(), base = `rooms/${code}`;
@@ -540,11 +540,38 @@ function setOpen(open) { S.room.open = open; keep(); live.set(`rooms/${S.room.co
 function leaveRoom() { if (S.room && up) live.set(`rooms/${S.room.code}`, null); unwatch?.(); unwatch = arrivals = null; roomAt = ""; }
 /** The robots, with how to get in above them when this board is live. */
 function wall(robots) {
-  goLive(); if (!LIVE_HERE) return fit(1.3, robots);
+  goLive(); if (!LIVE_HERE) return fit(1.3, robots); if (up && !S.room) enter();
   const r = S.room; return el("div", { class: "live-wall" }, el("div", { class: "join" }, !up || !r ? el("p", { class: "quiet" }, "Connecting. Robots built here still work.")
     : r.open ? [el("p", {}, "Go to ", el("b", {}, `${location.host}/kickoff`)), el("p", {}, "Room ", el("b", { class: "big lit" }, r.code)), el("button", { onclick: () => setOpen(false) }, "Close the room")]
     : [el("p", {}, "The room is closed. Nobody can change their robot now."), el("button", { class: "gold", onclick: () => setOpen(true) }, "Open it again")]), fit(1.3, robots));
 }
+
+// --- Claude's link: it puts the game on this board and reads what the room said, for as long as the owner wants ---------------------------
+// The code is the whole key, and the Menu is on a projector, so it's copied and not shown. It lives in this browser; the server only has its hash.
+const LINK = "kickoff-link", LINK_AT = "kickoff-link-at"; let linked = (() => { try { return localStorage.getItem(LINK) || ""; } catch { return ""; } })(), linkBase = "", linkWatch = null, linkTold = "", linkSoon = 0;
+const hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function linkUp() {
+  if (!linked || !up) return false; const code = linked, base = `links/${await hex(code)}`, now = Date.now();
+  let ok = await live.set(`${base}/meta/updatedAt`, now); if (ok === false) { linkTold = ""; ok = await live.set(base, { meta: { host: live.uid, createdAt: now, updatedAt: now } }); }
+  if (!ok || linked !== code) return false;
+  if (linkBase !== base) { linkWatch?.(); linkBase = base; linkTold = ""; linkWatch = live.watch(`${base}/game`, fromClaude); }
+  linkSay(); return true;
+}
+/** A game from Claude. Each one counts once, so a game loaded by hand afterwards isn't put back by a reload. */
+function fromClaude(v) {
+  if (!v || typeof v.text !== "string") return; try { if (Number(localStorage.getItem(LINK_AT)) >= v.at) return; localStorage.setItem(LINK_AT, v.at); } catch {}
+  let ok = true, say; try { useGame(readGame(v.text)); say = `${S.game.game} is in: ${S.game.field ? "the field is up and " : ""}${S.game.actions.length} cards are ready.`; render(); } catch { ok = false; say = "Claude sent a game file with a mistake in it. Nothing changed."; }
+  note(say); live.set(`${linkBase}/seen`, { at: v.at, ok, note: say.slice(0, 300) });
+}
+function linkSay() { clearTimeout(linkSoon); linkSoon = setTimeout(async () => { if (!linkBase || !up) return; const text = `Step on screen: ${STEPS[S.step].name}\n${roomText()}`.slice(0, 100_000), base = linkBase; if (text === linkTold) return; if (await live.set(`${base}/room`, { text, at: Date.now() })) linkTold = text; }, 1500); }
+setInterval(() => { if (up && linkBase) live.set(`${linkBase}/meta/updatedAt`, Date.now()).then((ok) => ok === false && linkUp()); }, 30_000);
+const linkWords = () => `Kickoff board link code: ${linked}`;
+async function linkOn() {
+  const said = $("said"); if (!linked) { linked = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n % 31]).join(""); try { localStorage.setItem(LINK, linked); localStorage.removeItem(LINK_AT); } catch {} goLive(); linkUp(); }
+  try { await navigator.clipboard.writeText(linkWords()); openMenu(); $("said").textContent = "Link code copied. Paste it to Claude, and nobody else."; }
+  catch { said.replaceChildren("Couldn't copy it. ", el("button", { onclick: () => openBox("Link code", el("textarea", { rows: 3, style: "width:100%", readonly: true, value: linkWords(), "aria-label": "Link code" })) }, "Show it on this screen")); }
+}
+function linkOff() { if (linkBase && up) live.set(linkBase, null); linkWatch?.(); linkWatch = null; linked = linkBase = linkTold = ""; try { localStorage.removeItem(LINK); localStorage.removeItem(LINK_AT); } catch {} openMenu(); $("said").textContent = "Claude is disconnected. The old code won't work again."; }
 
 /** Typed on the "Build robots" step: one code, a whole list of them, or the name of a new robot. */
 function addBots(t) {
@@ -602,6 +629,8 @@ function openMenu() {
   openBox("Menu", el("div", { class: "stack" },
     el("p", { class: "bar-of-buttons" }, STEPS.map(({ name }, i) => el("button", { class: i === S.step ? "gold" : "", onclick: go(i) }, `${i + 1}. ${name}`))),
     el("p", { class: "bar-of-buttons" }, el("button", { onclick: () => ruleCheck() }, "Rule check"), el("button", { onclick: numbers }, "The numbers"), el("button", { onclick: () => openLoad() }, S.game ? "Load another game" : "Load a game"), !db && el("button", { onclick: copyRoom }, "Copy the room for Claude"), el("button", { onclick: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => note("Press F11 for full screen.")); $("box").close(); } }, "Full screen")),
+    LIVE_HERE && el("p", { class: "bar-of-buttons" }, el("button", { onclick: linkOn }, linked ? "Copy the link code again" : "Connect Claude"), linked && el("button", { class: "plain", onclick: linkOff }, "Disconnect Claude")),
+    LIVE_HERE && linked && el("p", { class: "quiet" }, "Claude can put the game on this board and read what the room said."),
     db && el("p", { class: "quiet" }, "Claude can read this board. Ask it to put the game in, fix the list or write up the day."),
     field("The game", { value: S.name, onchange: (e) => { S.name = e.target.value.trim(); save(); } }),
     field("The reveal starts", { type: "datetime-local", value: localTime(S.revealAt), onchange: (e) => { if (e.target.value) { S.revealAt = +new Date(e.target.value); save(); } } }),
@@ -727,7 +756,7 @@ function start(kept) {
   try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
   if (kept?.S) S = { ...S, ...kept.S };
   tidy(); for (const k of NAMES) seen[k] = canon(cut(k));
-  render(); setInterval(tick, 200); connect();
+  render(); setInterval(tick, 200); connect(); if (linked) goLive();
 }
 // When Claude updates the page, whoever has it open keeps their place.
 const hot = window.claude?.hot;

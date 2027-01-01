@@ -24,6 +24,7 @@ import {
   listNearbyRooms,
 } from '../../packages/realtime/src/index.ts';
 import { networkKey } from '../src/server.js';
+import { linkId } from '../src/kickoff.js';
 
 const repo = resolve(import.meta.dirname, '../..');
 const rules = (p) => new Rules(JSON.parse(readFileSync(join(repo, p), 'utf8')));
@@ -55,7 +56,7 @@ before(async () => {
       { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
-      { name: 'kickoff', rules: rules('games/kickoff/database.rules.json'), reap: ['rooms'] },
+      { name: 'kickoff', rules: rules('games/kickoff/database.rules.json'), reap: ['rooms', 'links'] },
     ],
   });
   await new Promise((r) => server.http.listen(0, '127.0.0.1', r));
@@ -1752,6 +1753,62 @@ describe('kickoff rules', () => {
   test('a robot holds only what the builder writes', async () => {
     const { student, mine } = await room('BAT55');
     for (const bad of [{ name: 'x'.repeat(41) }, { drive: 'rocket' }, { parts: '<b>' }, { parts: 'a'.repeat(241) }, { odd: 'x'.repeat(251) }, { student: 'Sam' }]) await denied(set(mine(student), robot(bad)));
+  });
+});
+
+describe('kickoff link to Claude', () => {
+  const http = () => url.replace('ws:', 'http:') + '/kickoff/board';
+  const game = (extra = {}) => JSON.stringify({ format: 1, game: 'T', actions: [{ id: 'a' }], scoring: [], match: [], ...extra });
+  const call = (code, init = {}) => fetch(http(), { ...init, headers: code ? { authorization: `Bearer ${code}` } : {} });
+  async function linked(letter) {
+    const code = letter.repeat(32);
+    const board = await player('kickoff');
+    const now = Date.now();
+    const path = `links/${linkId(code)}`;
+    await set(ref(board.db, path), { meta: { host: board.uid, createdAt: now, updatedAt: now } });
+    return { code, board, path };
+  }
+
+  test('a game put in with the code reaches the board, and the room comes back', async () => {
+    const { code, board, path } = await linked('A');
+    let got = null;
+    onValue(ref(board.db, `${path}/game`), (s) => (got = s.val()));
+    const put = await (await call(code, { method: 'PUT', body: game() })).json();
+    assert.equal(put.ok, true);
+    await waitFor(() => got?.text === game());
+    await set(ref(board.db, `${path}/room`), { text: 'hello', at: 1 });
+    await set(ref(board.db, `${path}/seen`), { at: put.at, ok: true, note: 'in' });
+    const read = await (await call(code)).json();
+    assert.deepEqual([read.room, read.seen.at, read.online, read.gameAt], ['hello', put.at, true, put.at]);
+  });
+
+  test('no code, a wrong code or a disconnected board gets nothing', async () => {
+    const { code, board, path } = await linked('B');
+    for (const c of [null, 'C'.repeat(32), 'B'.repeat(31), linkId(code)]) {
+      assert.equal((await call(c)).status, 404);
+      assert.equal((await call(c, { method: 'PUT', body: game() })).status, 404);
+    }
+    await remove(ref(board.db, path));
+    assert.equal((await call(code)).status, 404);
+  });
+
+  test('only a game file of a sane size goes in', async () => {
+    const { code, board, path } = await linked('D');
+    for (const bad of ['', 'nope', '{}', game({ actions: [] })]) assert.equal((await call(code, { method: 'PUT', body: bad })).status, 400);
+    assert.equal((await call(code, { method: 'PUT', body: game({ pad: 'x'.repeat(400_000) }) })).status, 413);
+    assert.equal((await call(code, { method: 'DELETE' })).status, 405);
+    assert.equal((await get(ref(board.db, `${path}/game`))).val(), null);
+  });
+
+  test('nobody else can read or change a link, and the board cannot fake a game', async () => {
+    const { board, path } = await linked('E');
+    const other = await player('kickoff');
+    for (const p of ['links', path, `${path}/room`, `${path}/game`]) await denied(get(ref(other.db, p)));
+    await denied(set(ref(other.db, `${path}/room`), { text: 'x', at: 1 }));
+    await denied(remove(ref(other.db, path)));
+    await denied(set(ref(board.db, `${path}/game`), { text: 'x', at: 1 }));
+    await denied(set(ref(board.db, `${path}/room`), { text: 'x'.repeat(100_001), at: 1 }));
+    await denied(set(ref(other.db, 'links/short'), { meta: { host: other.uid, createdAt: Date.now(), updatedAt: Date.now() } }));
   });
 });
 
