@@ -55,6 +55,7 @@ before(async () => {
       { name: 'knock-it-off', rules: rules('games/knock-it-off/database.rules.json'), reap: ['rooms'] },
       { name: 'mahjong', rules: rules('games/mahjong/database.rules.json'), reap: ['rooms'] },
       { name: 'road-trip', rules: rules('games/road-trip/database.rules.json'), reap: ['rooms'] },
+      { name: 'kickoff', rules: rules('games/kickoff/database.rules.json'), reap: ['rooms'] },
     ],
   });
   await new Promise((r) => server.http.listen(0, '127.0.0.1', r));
@@ -1702,6 +1703,55 @@ describe('road-trip rules', () => {
     await denied(set(state(remote), catState(remote.uid, 2, { players: [{ name: 'x'.repeat(25), score: 0 }] })));
     await set(state(screen), catState(screen.uid, 2, { phase: 'turn', deadline: Date.now() + 8000 }));
     await set(state(remote), catState(remote.uid, 3, { phase: 'roundover', event: { kind: 'win', who: 1, n: 7, id: 3 } }));
+  });
+});
+
+describe('kickoff rules', () => {
+  const robot = (extra = {}) => ({ name: 'Barnacle Bill', drive: 'swerve', parts: 'roller,flywheel', odd: 'Net launcher', at: Date.now(), ...extra });
+  async function room(code, open = true) {
+    const board = await player('kickoff');
+    const student = await player('kickoff');
+    const now = Date.now();
+    await set(ref(board.db, `rooms/${code}`), { meta: { host: board.uid, createdAt: now, updatedAt: now, open } });
+    return { board, student, mine: (p, n = 0) => ref(p.db, `rooms/${code}/bots/${p.uid}_${n}`) };
+  }
+
+  test('a student puts robots in and changes only their own; the board sees them', async () => {
+    const { board, student, mine } = await room('BAT22');
+    const other = await player('kickoff');
+    await set(mine(student), robot());
+    await set(mine(student), robot({ name: 'Second try' }));
+    await set(mine(student, 1), robot({ parts: '', odd: '' }));
+    const all = (await get(ref(board.db, 'rooms/BAT22/bots'))).val();
+    assert.equal(Object.keys(all).length, 2);
+    assert.equal(all[`${student.uid}_0`].name, 'Second try');
+    await denied(set(ref(other.db, `rooms/BAT22/bots/${student.uid}_0`), robot()));
+    await denied(remove(ref(other.db, `rooms/BAT22/bots/${student.uid}_0`)));
+    await denied(set(ref(student.db, `rooms/BAT22/bots/${student.uid}_10`), robot()));
+  });
+
+  test('students see whether a room is open, and nothing else in it', async () => {
+    const { student, mine } = await room('BAT33');
+    await set(mine(student), robot());
+    assert.equal((await get(ref(student.db, 'rooms/BAT33/meta/open'))).val(), true);
+    for (const path of ['rooms', 'rooms/BAT33', 'rooms/BAT33/meta', 'rooms/BAT33/bots', `rooms/BAT33/bots/${student.uid}_0`]) await denied(get(ref(student.db, path)));
+    await denied(set(ref(student.db, 'rooms/BAT33/meta/open'), false));
+    await denied(remove(ref(student.db, 'rooms/BAT33')));
+  });
+
+  test('a closed or missing room takes no robots', async () => {
+    const { board, student, mine } = await room('BAT44');
+    await set(mine(student), robot());
+    await set(ref(board.db, 'rooms/BAT44/meta/open'), false);
+    await denied(set(mine(student), robot({ name: 'Late' })));
+    await set(ref(board.db, 'rooms/BAT44/meta/open'), true);
+    await set(mine(student), robot({ name: 'Late' }));
+    await denied(set(ref(student.db, `rooms/NAPE2/bots/${student.uid}_0`), robot()));
+  });
+
+  test('a robot holds only what the builder writes', async () => {
+    const { student, mine } = await room('BAT55');
+    for (const bad of [{ name: 'x'.repeat(41) }, { drive: 'rocket' }, { parts: '<b>' }, { parts: 'a'.repeat(241) }, { odd: 'x'.repeat(251) }, { student: 'Sam' }]) await denied(set(mine(student), robot(bad)));
   });
 });
 

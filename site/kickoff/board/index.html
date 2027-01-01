@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kickoff board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Kickoff day from one laptop. Students use paper, pens and their feet; one person types what they shout.
+     Opened from a claude.ai link, the board saves itself and Claude can put the game in and read the room.
+     Opened as a file, it needs no internet: load the game file from the Menu. -->
+<style>
+/* The team's display face: Bricolage Grotesque, (c) 2022 its project authors, SIL Open Font License 1.1. */
+@font-face{font-family:Bricolage;font-weight:800;font-display:swap;src:url(../bricolage-800.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0b1224;--panel:#161f3a;--line:#3a4562;--text:#eceff7;--quiet:#a8b0c5;--gold:#e9b92f;--on-gold:#161104;--red:#b42318;--blue:#2250b0}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:400 clamp(13px,1.25vw,36px)/1.35 Inter,ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,sans-serif;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1,h2,.big{font-family:Bricolage,Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+h1{font-size:3em}
+ul,ol{list-style:none;padding:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:0;border-radius:.45em;padding:.45em .9em;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--line)}
+button:disabled{visibility:hidden}
+.gold{background:var(--gold);color:var(--on-gold);font-weight:600}.gold:hover{background:#f3cb55}
+.plain{background:none;color:var(--quiet)}
+button[aria-pressed=true]{color:var(--gold)}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.45em .7em}
+input::placeholder,textarea::placeholder{color:var(--quiet)}
+:focus-visible{outline:.15em solid var(--gold);outline-offset:.1em}
+.quiet{color:var(--quiet)}.lit{color:var(--gold)}.num{font-variant-numeric:tabular-nums}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;color:var(--quiet);white-space:nowrap}
+.rows>*{border-top:1px solid var(--line);padding:.4em 0}
+.fit{height:100%;overflow:hidden}
+.mid{display:grid;place-content:center;justify-items:center;gap:1em;height:100%;text-align:center;font-size:1.8em;color:var(--quiet)}
+.mid button{font-size:.65em}
+.bar-of-buttons{display:flex;flex-wrap:wrap;gap:.5em}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.pop{animation:pop .4s ease-out}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{padding:1.4em 2.4em 0}
+header>div{display:flex;justify-content:space-between;gap:2em}
+header p{color:var(--quiet);font-size:1.25em;margin-top:.35em}
+header small{color:var(--quiet);font-size:1em;white-space:nowrap}
+#timer{font-size:4em;white-space:nowrap}
+main{padding:1.4em 2.4em;min-height:0}
+
+/* the wall */
+.wall{display:flex;flex-wrap:wrap;gap:.5em}
+.tile{background:var(--panel);border-radius:.45em;padding:.4em .5em .5em;width:9.6em;position:relative}
+.tile>button:first-child{all:unset;cursor:pointer;display:block;width:100%}
+.tile>button:first-child:focus-visible{outline:.15em solid var(--gold);outline-offset:.4em}
+.tile b{display:block;font-weight:600;line-height:1.15;overflow-wrap:anywhere;margin-top:.25em}
+.tile small{font-size:.62em;color:var(--quiet)}
+.x{position:absolute;top:-.5em;right:-.5em;width:1.5em;height:1.5em;padding:0;border-radius:50%;background:var(--line);opacity:0;line-height:1}
+.tile:hover .x,.x:focus-visible,li:hover>.x{opacity:1}
+li>.x{position:static;flex:none;margin-left:auto}
+.grid{display:grid;gap:1em 2em;grid-auto-rows:minmax(min-content,1fr);min-height:100%}
+.aim{border-radius:0;border-top:2px solid var(--line);padding:.5em 0 0;text-align:left;background:none;width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;white-space:normal}
+.aim:hover{background:none;border-color:var(--quiet)}
+.aim.on{border-color:var(--gold)}
+.aim b{font-size:1.3em;font-weight:600;line-height:1.2}
+
+
+/* you vs. the ai */
+.reveal{display:grid;grid-template-columns:5fr 7fr;gap:1.8em;height:100%}
+.score{display:flex;gap:2.4em}.score .big{font-size:3.4em;display:block}.score button{all:unset;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:.6em;grid-auto-rows:1fr;flex:1;min-height:0}
+.card{white-space:normal;border-radius:.5em;padding:.4em;font-weight:600;line-height:1.2;width:100%;height:100%;overflow:hidden}
+.card.down{font:800 2em Bricolage,Inter,sans-serif;color:var(--quiet)}
+.card.had{background:var(--gold);color:var(--on-gold)}.card:not(.down){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.25em;font-size:.92em}.card .pic{width:min(100%,6.6em)}.card.had .pic{background:#0b1224;border-radius:.35em}
+.card.miss{background:none;border:2px solid var(--quiet)}
+.card.now{outline:.2em solid var(--text);outline-offset:.12em}
+.beat{background:var(--gold);color:var(--on-gold)}.beat .pic{background:#0b1224;border-radius:.35em}
+.wrong{background:var(--panel);border-radius:.5em;padding:.7em .9em}.wrong button:not(.gold){background:var(--line)}
+
+/* chair game */
+.match{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:1.6em;height:100%}
+.side{border-radius:.8em;padding:1em 1.2em;display:flex;flex-direction:column;gap:.5em;min-height:0;overflow:auto}
+.side .big{font-size:6.5em}
+.side input{background:#0003;border-color:#fff6;width:100%}.side input::placeholder{color:#fffc}
+.side button{background:#0004}.side button:hover{background:#0007}
+.counts{margin-top:auto;display:grid;gap:.4em}.count{display:flex;align-items:center;gap:.4em}.count span{flex:1}.count b{font-size:1.4em;line-height:1;margin-right:.4em}
+
+/* robots */
+.robot{white-space:normal;background:var(--panel);border-radius:.8em;padding:.7em 1.1em .7em .3em;text-align:left;display:grid;grid-template-columns:44% minmax(0,1fr);gap:.8em;align-items:center;width:100%}
+.motors{display:flex;gap:.15em;padding-top:.3em}.motors i{height:.8em;flex:1;border-radius:.15em;background:var(--line)}.motors i.on{background:var(--gold)}.motors i.over{background:#e5484d}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin-top:.5em}.trio .big{font-size:1.9em;display:block}
+.tally{background:none;border-color:transparent;border-bottom-color:var(--line);border-radius:0;font-size:1.8em;width:2.6em;text-align:center;padding:.1em}
+.pick{display:grid;grid-template-columns:9em 22em auto 1fr;gap:1.4em;align-items:center}.pick i{height:2em;border-radius:.3em;background:var(--quiet);transition:width .5s}.pick .top{background:var(--gold)}
+
+/* the 3D stage and what sits on top of it */
+main.wide{padding:1em 1.4em}
+.theater{position:relative;isolation:isolate;height:100%;border-radius:.7em;overflow:hidden;background:radial-gradient(120% 95% at 50% 30%,#22305a,#0d1530)}
+.stage,.flat{position:absolute;inset:0}.stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.flat{padding:4.6em 2em}.flat .map,.flat .map svg{width:100%;height:100%;max-height:none}
+.tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}.tag,.bubble{position:absolute;left:0;top:0;white-space:nowrap}
+.tag{font-weight:600;background:#0b1224d9;border-radius:.35em;padding:.2em .55em;font-size:1.05em;min-height:0}button.tag{pointer-events:auto}
+.bubble{font:800 2.4em Bricolage,Inter,sans-serif;color:var(--gold);text-shadow:0 2px 10px #000}
+.tabs{position:absolute;top:1em;right:1em;display:flex;gap:.4em;z-index:1}
+.facts{position:absolute;left:1em;top:1em;max-width:27em;background:#0b1224e0;border-radius:.6em;padding:.8em 1.1em;z-index:1}.facts h2{font-size:2.1em}.facts p{font-size:1.15em;margin-top:.25em}
+.chips{position:absolute;left:1em;right:1em;bottom:1em;display:flex;flex-wrap:wrap;gap:.45em;z-index:1}.chips button:not(.gold),.tabs button:not(.gold){background:#22305ae6}
+.strip{position:absolute;left:1.2em;right:1.2em;bottom:1.2em;display:flex;gap:.25em;z-index:1}.strip button{overflow:hidden;text-align:left;border-radius:.3em;padding:.6em .7em;background:#2b3b6de6;display:flex;flex-direction:column;flex-shrink:1;min-width:0}.strip b{overflow:hidden;text-overflow:ellipsis}.strip i{position:absolute;top:-.5em;bottom:-.5em;width:.28em;background:var(--gold);border-radius:1em;transition:left .2s linear;z-index:1}
+.count-in{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1em;text-align:center;pointer-events:none;text-shadow:0 2px 18px #0b1224}.count-in button{pointer-events:auto}.count-in #count{font-size:11em}
+.scene{display:grid;grid-template-rows:50% minmax(0,1fr);gap:.8em;height:100%}.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.4em}
+/* pictures */
+.pic{display:block;flex:none}@keyframes sketch{50%{opacity:.25}}.sketch .pic svg{animation:sketch 1.2s ease-in-out infinite}.pic svg,.pic img{display:block;width:100%;aspect-ratio:160/100}
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));gap:.5em;width:100%;margin-top:.3em}.ways>*{display:flex;flex-direction:column;gap:.1em;line-height:1.2;white-space:normal;text-align:left;padding:0;background:none;align-items:stretch}.ways .pic{background:var(--panel);border-radius:.4em;padding:.3em}
+.big-ways{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.7em;max-width:calc(var(--n)*10.5em);align-content:start}
+.picker{grid-template-columns:repeat(auto-fill,minmax(5.6em,1fr))}.picker button:hover .pic{outline:.15em solid var(--gold)}.maker{display:grid;grid-template-columns:20em 1fr;gap:1.2em;align-items:center}
+.shot{width:100%;aspect-ratio:1.35;display:block}.robot .body{display:flex;flex-direction:column;justify-content:center;gap:.5em;min-width:0}.robot .list{font-size:1.1em}
+.picked li{display:flex;align-items:center;gap:.6em;font-size:1.1em}.picked .pic{width:3.6em}
+/* what the points are worth */
+.worth{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.8em;height:100%}.worth .tabs{position:static;justify-content:flex-end}.values{display:grid;gap:.6em}
+.value{display:grid;grid-template-columns:5.4em 13em 1fr;gap:1.2em;align-items:center;border-top:1px solid var(--line);padding:.4em 0}.value>div:nth-child(2) b{font-size:1.2em;display:block;line-height:1.15}.value p{display:flex;align-items:center;gap:.8em}.value .big{font-size:2.4em;min-width:1.6em;text-align:right}
+.dots{display:flex;flex-wrap:wrap;gap:.22em;max-width:36.5em}.dots i{width:1em;height:1em;border-radius:50%}
+.rps{display:flex;flex-wrap:wrap;gap:.6em 1.8em;align-items:center;border-top:1px solid var(--line);padding-top:.6em}.rps>span{display:flex;gap:.5em;align-items:center}.rps small{display:block}.rps .big{font-size:1.7em}
+/* the strategy map */
+.mind-room{position:relative;height:100%;overflow:hidden}.mind{position:absolute;left:0;top:0;transform-origin:0 0}.mind.glide{transition:transform .5s cubic-bezier(.2,.8,.2,1)}.whole{position:absolute;top:0;z-index:4}.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.wires path{fill:none;stroke-linecap:round}
+.node{position:absolute;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;border-radius:.6em;padding:.35em .55em .45em;background:var(--panel);border:.14em solid var(--hue);cursor:pointer;touch-action:none;user-select:none;line-height:1.12;width:max-content;max-width:9.4em}
+.node .pic{width:5.6em}.beside .leaf{flex-direction:row;text-align:left;gap:.5em;max-width:13.5em}.beside .leaf .pic{width:4.4em}.node .x{position:absolute}.node:hover .x{opacity:1}.node.now{outline:.2em solid var(--text);outline-offset:.15em}.node.held{z-index:3;opacity:.85}
+.node.way{flex-direction:row;text-align:left;gap:.45em;max-width:11.5em;padding:.25em .6em .25em .35em}.node.way .pic{width:3.9em}.node.more{border-style:dotted;padding:.4em .8em}
+.node.root{font:800 2.1em Bricolage,Inter,sans-serif;background:var(--text);color:var(--bg);border-color:var(--text);padding:.5em .6em;max-width:5.2em}
+.node.branch{font-size:1.2em;max-width:10.5em;background:color-mix(in srgb,var(--hue) 24%,#0b1224)}.node.branch .pic{width:6.4em}.node.branch small{display:block;color:var(--text);font-size:.86em;margin-top:.2em}
+.node.must{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}.node.must .pic{background:#0b1224;border-radius:.3em}.node.nice{border-style:dashed}.node.wont{opacity:.38;text-decoration:line-through}
+.tape{width:100%;flex:0 1 auto;min-height:0}.map svg{display:block;width:100%;max-height:44vh}.mid .tape{width:min(46em,80vw);font-size:.6em}
+
+/* robots: one each, grouped, then the trade-offs */
+h3{font-size:1.05em;font-weight:600}.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:.9em 1.4em}.picker button[aria-pressed=true]{color:var(--gold);font-weight:600}.picker button[aria-pressed=true] .pic{outline:.18em solid var(--gold)}.drives{grid-template-columns:repeat(auto-fill,minmax(7.4em,1fr))}.drives small{display:block}
+.bots{gap:.7em}.bot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;padding:.5em;white-space:normal;text-align:center;line-height:1.15;min-width:0;overflow-wrap:anywhere}.bot .shot{max-width:13em}.bot.new,.pen.new{border:.14em dashed var(--line);background:none}.bot.new .big,.pen.new .big{font-size:2.4em}
+.sorting{padding:.25em;display:flex;flex-direction:column;gap:1em;min-height:100%}.sorting .grid{min-height:0;flex:1}.loose{display:flex;flex-wrap:wrap;gap:.5em}.loose .bot{width:7.6em;background:var(--panel);padding:.35em}.pen .bot{width:6.6em;background:var(--bg);font-size:.92em}.bot.picked{outline:.2em solid var(--gold);color:var(--gold)}
+.pen{background:var(--panel);border-radius:.7em;padding:.7em;display:flex;flex-direction:column;gap:.6em;align-items:stretch}.pen.new{align-items:center;justify-content:center;white-space:normal}.pen.open{outline:.14em dashed var(--gold);cursor:pointer}.pen input{width:100%;background:var(--bg);font-weight:600}
+.trade{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,8fr);gap:1.6em;height:100%}.costs{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:1.6em}.side-by{display:flex;flex-direction:column;gap:.7em;min-height:0;overflow:auto}.side-by .shot{flex:1 1 8em;min-height:7em;aspect-ratio:auto}.side-by .ways{margin:0}.side-by .drives .pic{display:none}.side-by .drives{grid-template-columns:repeat(3,minmax(0,1fr))}.side-by .drives small{display:none}.side-by .trio{gap:.6em}.side-by .drives>*{background:var(--panel);padding:.4em .6em}.side-by .drives>[aria-pressed=true]{outline:.14em solid var(--gold)}.side-by .motors i{min-width:0}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) 3.3em 5em 4.6em;gap:.4em;align-items:center;padding:.2em 0}.cost.full{grid-template-columns:minmax(0,1fr) 3.3em 5em 3.4em 3.2em 4.6em}.cost.head{text-align:center;line-height:1.15;align-items:end}.cost .what{display:flex;gap:.6em;align-items:center;line-height:1.15}.cost .what small{display:block}.cost .pic{width:3em}.cost.head>*{font-size:.74em}.cost input{width:100%;text-align:center;font-weight:600;padding:.3em}.cost button{padding:.35em .3em}.cost button.gold{font-size:.85em}.cost.off>:not(:last-child){opacity:.35}.cost.off b{text-decoration:line-through}.job{border-top:1px solid var(--line);margin-top:.35em;padding-top:.35em}
+.live-wall{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.8em;height:100%}.join{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4em 2em;font-size:1.6em}.join .big{font-size:1.7em;letter-spacing:.1em}.join button{font-size:.62em}
+/* the key */
+.mind-page{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.5em;height:100%}.key{display:flex;flex-wrap:wrap;gap:.3em 1.5em;font-size:1.05em}.key>span,.ring>span{display:inline-flex;align-items:center;gap:.5em}.swatch{width:1.9em;height:1.15em;border-radius:.3em;border:.14em solid var(--quiet);background:var(--panel)}.swatch.must{background:var(--gold);border-color:var(--gold)}.swatch.nice{border-style:dashed}.swatch.wont{opacity:.4;background:linear-gradient(transparent 44%,var(--text) 44% 56%,transparent 56%)}.swatch.now{outline:.16em solid var(--text);outline-offset:.12em;transform:scale(.86)}.hues{display:flex;gap:.2em}.hues i{width:.9em;height:.9em;border-radius:50%}
+
+/* one strategy */
+.plan{display:grid;grid-template-columns:7fr 5fr;gap:3em;height:100%}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6em}
+.votes{display:grid;grid-template-columns:repeat(6,1fr);gap:.7em;height:100%}
+.votes div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.3em;height:100%}
+.votes .tally{width:100%}.votes i{width:100%;border-radius:.3em .3em 0 0;min-height:.3em;background:var(--quiet);transition:height .4s}
+.votes div:nth-child(n+4) i{background:var(--gold)}
+
+footer{border-top:1px solid var(--line);padding:.6em 2.4em;display:flex;align-items:center;gap:.8em 1.6em}
+#form{display:flex;flex:1 1 20em;gap:.6em;font-size:1.15em}#say{flex:1}
+.tools{display:flex;margin-left:auto}.tools button{padding:.45em .7em}
+#note{position:fixed;left:50%;bottom:5.4em;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:.5em;padding:.6em 1em;font-size:1.1em;max-width:90vw;z-index:2}#note:empty{display:none}
+
+dialog{margin:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:.8em;padding:1.6em;width:min(64em,94vw);max-height:90vh;font-size:1.05em}
+dialog::backdrop{background:#000b}
+.stack{display:grid;gap:1em}
+table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--quiet);text-align:left;font-size:.85em}td,th{padding:.3em .4em .3em 0;border-bottom:1px solid var(--line);vertical-align:top}td input{width:100%}
+
+/* a phone or a narrow window: one column, and the page scrolls */
+@media (max-width:820px){
+  body{display:block;height:auto;min-height:100dvh;overflow:visible;font-size:15px}
+  header{padding:1.2em 1.1em 0}h1{font-size:2.1em}#timer{font-size:2.4em}main{padding:1.2em 1.1em 2em}
+  .fit,.reveal,.match,.plan,.grid,.votes,.worth,.scene{height:auto;min-height:0}.fit{overflow:visible}
+  .reveal,.match,.plan,.three{grid-template-columns:minmax(0,1fr);gap:1.6em}
+  .theater{height:58vh;height:58dvh}.scene{grid-template-rows:auto auto}.scene .theater{height:46vh}main.wide{padding:.8em}.count-in #count{font-size:5.6em}.facts{max-width:none;right:1em;top:4.2em}.facts h2{font-size:1.5em}.facts p{font-size:1em}.tabs{left:1em;right:auto}.value{grid-template-columns:6em 1fr;gap:.4em .9em}.value>div:last-child{grid-column:span 2}.worth .tabs{justify-content:flex-start}.maker,.robot,.about{grid-template-columns:minmax(0,1fr)}.dots{max-width:12.1em}.chips{flex-wrap:nowrap;overflow-x:auto}.chips>*{flex:none}footer{z-index:3}.mind-room{overflow:auto}.strip small,.strip b{font-size:.72em}.tile{width:8.6em}
+  .cards{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(7.4em,auto);flex:none}.votes{height:14em}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.trade{grid-template-columns:minmax(0,1fr);height:auto}.side-by{overflow:visible}.side-by .shot{aspect-ratio:1.5}.costs{grid-template-columns:minmax(0,1fr)}.cost,.cost.full{grid-template-columns:repeat(5,minmax(0,1fr))}.cost .what{grid-column:span 5}.cost.head{display:none}.n::before{content:attr(data-l);display:block;font-size:.72em;color:var(--quiet);line-height:1.1}.mind-page{display:block}.jobs{grid-template-columns:minmax(0,1fr)}.grid.wide{grid-template-columns:minmax(0,1fr)!important}
+  .pick{grid-template-columns:7em minmax(0,1fr) auto}.pick i{grid-column:span 3}.mid{min-height:14em}
+  .side .big{font-size:4.5em}.tile{padding-right:2.6em}.tile small{font-size:.85em}
+  footer{position:sticky;bottom:0;background:var(--bg);flex-wrap:wrap;padding:.7em 1.1em}.tools{margin-left:0}#form{flex-basis:100%;font-size:1em}#note{bottom:8em;width:90vw}
+  input:not(.tally),select,textarea{font-size:16px}button{min-height:44px}
+  .x{opacity:1;min-height:0;width:26px;height:26px}.x::after{content:"";position:absolute;inset:-9px}.tile .x{top:.5em;right:.5em}li>.x{position:relative;top:0;right:0}
+  .deep thead{display:none}.deep tr{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;padding:.7em 0;border-bottom:1px solid var(--line)}.deep td{border:0;padding:0}.deep td:nth-child(-n+2){grid-column:span 4}.deep td::before{content:attr(data-l);display:block;font-size:.8em;color:var(--quiet)}
+}
+#sheet{display:none}
+@media print{
+  @page{margin:.7in}
+  body{display:block;background:#fff;color:#000;font-size:12pt;height:auto;overflow:visible}
+  header,main,footer,dialog{display:none!important}
+  #sheet{display:block}
+  #sheet h1{font-size:40pt;border-bottom:3pt solid #000;padding-bottom:6pt}
+  #sheet h2{font-size:16pt;margin:18pt 0 6pt}
+  #sheet ol{list-style:decimal;padding-left:1.4em;font-size:15pt}
+  #sheet .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:26pt 18pt;margin-top:30pt}
+  #sheet .sign div{border-top:1pt solid #000;padding-top:2pt;font-size:9pt;break-inside:avoid}
+}
+</style>
+<meta name="robots" content="noindex">
+<script defer src="https://mouro.ai/static/js/analytics.js"></script>
+</head>
+<body>
+<header>
+  <div><small id="game"></small></div>
+  <div><div><h1 id="title">Kickoff board</h1><p id="ask"></p></div><div id="timer" class="big num" role="timer"></div></div>
+</header>
+<main id="main"></main>
+<footer>
+  <form id="form"><input id="say" autocomplete="off" aria-label="What they said"><button class="gold">Add</button></form>
+  <div class="tools">
+    <button class="plain" id="mins" title="Start or stop the timer"></button>
+    <button class="plain" id="undo" title="Take back the last change">Undo</button>
+    <button class="plain" id="sound" aria-pressed="false">Sound</button>
+    <button class="plain" id="menu">Menu</button>
+    <button class="plain" id="back" aria-label="Back a step">‹</button>
+    <button id="next" aria-label="Next step">›</button>
+  </div>
+</footer>
+<p id="note" role="status"></p>
+<div id="sheet"></div>
+<dialog id="box"></dialog>
+<!-- The practice game: REBUILT, 2026. Checked against that year's manual. -->
+<script type="application/json" id="practice">{"format":1,"game":"REBUILT","season":2026,"source":"2026 REBUILT Game Manual. An old game, loaded for a dry run.","practice":true,"pitch":"Two alliances shoot hundreds of foam balls, called fuel, into their hub, then climb a tower before time runs out. The catch: after auto the hubs take turns switching off, so when you score matters as much as how fast.","match":[{"name":"Auto","seconds":20,"auto":true,"note":"Robots run on their own. Both hubs are on.","rule":"6.4","lit":["blue hub","red hub"]},{"name":"Transition","seconds":10,"note":"Drivers take over. Both hubs are on.","rule":"6.4","lit":["blue hub","red hub"]},{"name":"Shift 1","seconds":25,"note":"Only one hub is on. If you won auto, yours is off.","rule":"6.4","lit":["red hub"]},{"name":"Shift 2","seconds":25,"note":"The hubs swap.","rule":"6.4","lit":["blue hub"]},{"name":"Shift 3","seconds":25,"note":"The hubs swap again.","rule":"6.4","lit":["red hub"]},{"name":"Shift 4","seconds":25,"note":"The last swap.","rule":"6.4","lit":["blue hub"]},{"name":"End game","seconds":30,"note":"Both hubs are on. Time to climb.","rule":"6.4","lit":["blue hub","red hub"]}],"scoring":[{"id":"fuel","name":"Fuel in your hub","auto":1,"teleop":1,"note":"Worth nothing while your hub is off.","rule":"Table 6-4","place":"Hub","picture":"shoot"},{"id":"tower-1","name":"Tower level 1","auto":15,"teleop":10,"note":"Off the floor. In auto only two robots can earn it.","rule":"Table 6-4","place":"Tower","picture":"climb"},{"id":"tower-2","name":"Tower level 2","auto":null,"teleop":20,"note":"Higher up the tower.","rule":"Table 6-4","place":"Tower","picture":"climb"},{"id":"tower-3","name":"Tower level 3","auto":null,"teleop":30,"note":"The top level.","rule":"Table 6-4","place":"Tower","picture":"climb"}],"ranking":[{"name":"Win","needs":"Outscore the other alliance","points":3,"rule":"Table 6-4"},{"name":"Tie","needs":"Finish level","points":1,"rule":"Table 6-4"},{"name":"Energized","needs":"100 fuel in an active hub","points":1,"rule":"Table 6-5"},{"name":"Supercharged","needs":"360 fuel in an active hub","points":1,"rule":"Table 6-5"},{"name":"Traversal","needs":"50 tower points","points":1,"rule":"Table 6-5"}],"limits":{"motors":18,"items":[{"name":"Motors","value":"18 (FIRST's plan for 2027, used here for practice; 2026 had no limit)","rule":"2027 rule preview"},{"name":"Weight","value":"115 lb, without bumpers and battery","rule":"R103"},{"name":"Size at the start","value":"110 in around the frame, 30 in tall","rule":"R104"},{"name":"Reach","value":"12 in past the frame, out of one side at a time","rule":"R105, R106"},{"name":"Height, all match","value":"30 in","rule":"R107"}]},"places":[{"name":"Hub","what":"Your goal. A wide opening 72 in up, big enough for several balls at once.","rule":"5.4"},{"name":"Tower","what":"Three rungs to climb, 27, 45 and 63 in off the floor.","rule":"5.8"},{"name":"Trench","what":"A low tunnel between zones: 22.25 in of headroom.","rule":"5.6"},{"name":"Bump","what":"A ramp 6.5 in high that you drive over to change zones.","rule":"5.5"},{"name":"Depot","what":"24 balls waiting on the floor near your wall.","rule":"5.7"},{"name":"Outpost","what":"Where your human player feeds or throws balls in.","rule":"5.9"},{"name":"Neutral zone","what":"The middle of the field, covered in balls at the start.","rule":"5.3"}],"actions":[{"id":"shoot","name":"Shoot fuel into the hub","rule":"Table 6-4","why":"Every ball in an active hub is a point, and 100 of them earn a ranking point.","words":["shoot","shoot balls","shoot fuel","launch","throw balls","hub","goal","score fuel","score balls","score in hub","dunk","from far away","machine gun","score points"],"how":[{"id":"flywheel","name":"Flywheel shooter","motors":2,"difficulty":4,"watch":"Each shot slows the wheel, so the next ball falls short.","words":["flywheel","spinning wheel","wheel shooter","shooter"],"picture":"flywheel"},{"id":"turret","name":"Turret","motors":1,"difficulty":5,"watch":"Wires twist, and aiming needs a camera that never loses the target.","words":["turret","rotating shooter","swivel"],"picture":"turret"},{"id":"catapult","name":"Catapult","motors":1,"difficulty":3,"watch":"One big throw, then a slow reload.","words":["catapult","arm throws","fling"],"picture":"catapult"}],"show":{"robot":["roller","hopper","flywheel"],"start":[96,40],"do":["start 8","drive 112 92","shoot hub 8"],"each":1}},{"id":"pick-up","name":"Pick fuel up off the floor","rule":"6.3.4","why":"Hundreds of balls start on the carpet. A robot that collects while it drives never waits.","words":["pick up","pick up balls","collect","intake","grab","scoop","vacuum","gather","ground","suck up","sweep","floor"],"how":[{"id":"roller","name":"Roller over the bumper","motors":2,"difficulty":3,"watch":"It sticks out in front, so it takes the hits.","words":["roller","intake","wheels suck","spinning"],"picture":"roller"},{"id":"scoop","name":"Scoop","motors":1,"difficulty":2,"watch":"Balls roll away from it.","words":["scoop","shovel","bulldozer"],"picture":"scoop"}],"show":{"robot":["roller","hopper"],"start":[262,40],"do":["sweep 322 80 40","sweep 322 246 40"]}},{"id":"carry","name":"Carry a lot at once","rule":"","why":"A bigger load means fewer trips. FIRST's game overview says a robot can hold any amount.","words":["carry","hold","store","hopper","big load","whole load","dump","lots of balls","basket","bunch of balls","bag"],"how":[{"id":"hopper","name":"Big open hopper","motors":1,"difficulty":2,"watch":"Balls jam where the hopper narrows.","words":["hopper","bucket","bin","box"],"picture":"hopper"},{"id":"indexer","name":"Indexer","motors":2,"difficulty":3,"watch":"One more thing to jam between pickup and shot.","words":["indexer","conveyor","belt","feeder"],"picture":"conveyor"}],"show":{"robot":["roller","hopper","flywheel"],"start":[270,60],"do":["sweep 326 90 20","sweep 326 226 36","drive 262 218.85","drive 112 218.85","shoot hub 36"],"each":1}},{"id":"auto-score","name":"Score by itself in auto","rule":"6.4","why":"Auto decides whose hub switches off first, so it shapes the rest of the match.","words":["auto","autonomous","by itself","on its own","without drivers","before the drivers","start with balls"],"how":[{"id":"preload","name":"Shoot the preload","motors":0,"difficulty":2,"watch":"Only eight balls, but it should work every single time.","words":["preload","start with"],"picture":"flywheel"},{"id":"route","name":"Drive out, collect, come back","motors":0,"difficulty":4,"watch":"Crossing the center line in auto is a major foul (G403).","words":["path","route","drive and collect"],"picture":"roller"}],"show":{"robot":["hopper","flywheel"],"start":[132,216],"do":["start 8","wait 0.4","drive 112 200","shoot hub 8"],"each":1}},{"id":"stockpile","name":"Stock up while your hub is off","rule":"6.4","why":"Half of the shifts score you nothing. The best robots arrive at the swap already full.","words":["stock up","save balls","wait for hub","stash","timing","hub off","hoard"],"how":[{"id":"herd","name":"Push balls into your zone","motors":0,"difficulty":1,"watch":"They roll back out.","words":["push","herd","bulldoze"],"picture":"pusher"},{"id":"pass","name":"Shoot balls back across the field","motors":0,"difficulty":3,"watch":"You need a shooter that also works at long range.","words":["pass","feed","ferry","shuttle"],"picture":"flywheel"}],"show":{"robot":["roller","hopper","flywheel"],"start":[262,60],"do":["sweep 326 88 24","sweep 326 180 36","drive 268 98.85","drive 112 98.85","wait 1.2"]}},{"id":"trench","name":"Fit under the trench","rule":"5.6","why":"It's the smooth way across, if you're under 22.25 in tall.","words":["trench","go under","tunnel","low","short robot","fit under"],"how":[{"id":"low","name":"Build the whole robot low","motors":0,"difficulty":2,"watch":"Less room for balls.","words":["low","short","flat"],"picture":"low"},{"id":"fold","name":"Fold something down","motors":1,"difficulty":3,"watch":"Forget to fold once and it comes off.","words":["fold","retract","collapse"],"picture":"arm"}],"show":{"robot":["low","roller","hopper"],"start":[104,25],"do":["drive 268 25","sweep 326 84 16"]}},{"id":"bump","name":"Drive over the bump","rule":"5.5","why":"It's the other way across, and it's hard to block both.","words":["bump","ramp","drive over","climb over","cross"],"how":[{"id":"stiff","name":"Stiff frame, bumpers mounted right","motors":0,"difficulty":2,"watch":"Balls and batteries fly out on landing.","words":["suspension","strong frame","big wheels"],"picture":"bigwheels"}],"show":{"robot":["bigwheels","hopper"],"start":[104,98.85],"do":["drive 268 98.85","drive 104 98.85"]}},{"id":"climb-low","name":"Hang from the tower","rule":"Table 6-4","why":"Level 1 is 10 points for leaving the floor, and 50 tower points as an alliance earn a ranking point.","words":["hang","climb","tower","pull up","lift off","rung"],"how":[{"id":"winch","name":"Hook and winch","motors":1,"difficulty":2,"watch":"The hook has to find the rung with seconds left.","words":["hook","winch","rope","strap"],"picture":"winch"}],"show":{"robot":["winch"],"start":[118,190],"do":["drive 98 147.5","drive 62 147.5","climb tower 14"],"each":10}},{"id":"climb-high","name":"Climb to the top","rule":"Table 6-4","why":"Level 3 is 30 points, the biggest single thing one robot can do.","words":["top","level 3","high climb","climb to the top","climb high","highest rung","top rung"],"how":[{"id":"stages","name":"Two sets of hooks that take turns","motors":2,"difficulty":5,"watch":"You can't be taller than 30 in, so you climb rung by rung.","words":["two hooks","ladder","monkey bars","elevator"],"picture":"ladder"}],"show":{"robot":["ladder"],"start":[118,190],"do":["drive 98 147.5","drive 62 147.5","climb tower 54"],"each":30}},{"id":"climb-auto","name":"Climb in auto","rule":"Table 6-4","why":"15 points before anyone touches a controller. Only two robots per alliance can earn it.","words":["auto climb","climb in auto","climb autonomous","hang in auto","start climbed"],"how":[{"id":"start-close","name":"Start beside the tower","motors":0,"difficulty":4,"watch":"You have to come back down and get to work.","words":["start next to"],"picture":"winch"}],"show":{"robot":["winch"],"start":[104,120],"do":["drive 90 147.5","drive 62 147.5","climb tower 14"],"each":15}},{"id":"defend","name":"Get in the other team's way","rule":"G418","why":"Slow them down in the shifts when only their hub is on.","words":["defense","defend","block","block hub","block goal","guard","guard hub","guard goal","push robots","in the way","ram them","crash","slow them down","stop them from scoring"],"how":[{"id":"heavy","name":"Heavy, low and strong","motors":0,"difficulty":1,"watch":"Three seconds of pinning is a foul.","words":["heavy","strong drivetrain","push"],"picture":"pusher"}],"show":{"robot":["bigwheels","pusher"],"start":[424,218.85],"do":["rival 556 158.85 180","drive 520 218.85","drive 518 158.85","block 3.2"]}},{"id":"human","name":"Load from the human player","rule":"G425","why":"Your outpost starts with 24 balls and a person who wants to help.","words":["human player","human","outpost","feeder station","chute"],"how":[{"id":"open-top","name":"Open top to drop into","motors":0,"difficulty":1,"watch":"Balls bounce out while you drive.","words":["funnel","open top","drop in"],"picture":"funnel"}],"show":{"robot":["funnel","flywheel"],"start":[112,60],"do":["drive 40 26","feed outpost 12","drive 112 92","shoot hub 12"],"each":1}}],"traps":[{"claim":"Win auto and your hub goes first.","truth":"The other way round. Win auto and yours is off for shifts 1 and 3.","rule":"6.4"},{"claim":"You can shoot at the hub from anywhere.","truth":"Your bumpers have to be at least partly in your own zone.","rule":"G407"},{"claim":"You can catch balls as they fall back out of the hub.","truth":"They have to touch something else first. Parking under the hub to catch them is a foul.","rule":"G408"},{"claim":"All three robots can climb for auto points.","truth":"Only two per alliance.","rule":"Table 6-4"},{"claim":"A climber can reach above 30 inches.","truth":"No robot can be taller than 30 inches at any point.","rule":"R107"},{"claim":"You can carry a partner up the tower.","truth":"Hold a partner all the way up and they lose their tower points.","rule":"G414"}],"piece":{"name":"Fuel","shape":"ball","size":[5.91],"color":"#f4c430"},"robot":{"frame":[27.5,27.5],"height":30},"field":{"size":[651.2,317.7],"left":"blue","symmetry":"turn","parts":[{"name":"Neutral zone","shape":"zone","at":[325.6,158.85],"size":[283,317.7],"color":"white","faint":0.05},{"name":"Alliance zone","shape":"zone","at":[79.3,158.85],"size":[158.6,317.7],"color":"blue","twin":true},{"name":"Hub","shape":"box","at":[182.1,158.85],"size":[47,47,58],"color":"blue","top":72,"goal":true,"twin":true},{"name":"Hub rim","shape":"post","sides":6,"open":true,"at":[182.1,158.85],"z":58,"size":[47,47,14],"color":"blue","goal":true,"twin":true},{"name":"Bump","shape":"bump","at":[182.1,98.85],"size":[44.4,73,6.5],"color":"blue","twin":true},{"name":"Bump","shape":"bump","at":[182.1,218.85],"size":[44.4,73,6.5],"color":"blue","twin":true},{"name":"Trench","shape":"box","at":[182.1,25.2],"z":22.25,"size":[12,50.3,4],"color":"steel","twin":true},{"name":"Trench wall","shape":"box","at":[182.1,56.4],"size":[47,12,40.25],"color":"steel","twin":true},{"name":"Trench","shape":"box","at":[182.1,292.5],"z":22.25,"size":[12,50.3,4],"color":"steel","twin":true},{"name":"Trench wall","shape":"box","at":[182.1,261.3],"size":[47,12,40.25],"color":"steel","twin":true},{"name":"Tower","shape":"box","at":[22.6,147.47],"size":[45.2,39,1],"color":"blue","top":78,"twin":true},{"name":"Tower post","shape":"box","at":[42,131.37],"size":[3.5,1.5,72.1],"color":"steel","twin":true},{"name":"Tower post","shape":"box","at":[42,163.57],"size":[3.5,1.5,72.1],"color":"steel","twin":true},{"name":"Low rung","shape":"bar","from":[42,124.77,27],"to":[42,170.17,27],"thick":1.66,"color":"gold","twin":true},{"name":"Mid rung","shape":"bar","from":[42,124.77,45],"to":[42,170.17,45],"thick":1.66,"color":"gold","twin":true},{"name":"High rung","shape":"bar","from":[42,124.77,63],"to":[42,170.17,63],"thick":1.66,"color":"gold","twin":true},{"name":"Tower brace","shape":"bar","from":[0,131.37,71],"to":[42,131.37,71],"thick":1.5,"twin":true},{"name":"Tower brace","shape":"bar","from":[0,163.57,71],"to":[42,163.57,71],"thick":1.5,"twin":true},{"name":"Depot","shape":"box","open":true,"at":[13.5,234.8],"size":[27,42,1.1],"color":"steel","twin":true},{"name":"Outpost","shape":"box","at":[4,26],"size":[8,34,35],"color":"blue","twin":true}],"pieces":[{"at":[325.6,158.85],"area":[72,206],"count":360},{"at":[13.5,234.8],"area":[24,38],"count":24,"twin":true}],"ride":[[110,98.85],[270,98.85],[325,64],[325,254],[270,218.85],[110,218.85],[92,158]]},"strategy":[{"name":"Fill the hub","ask":"How many trips fit while your hub is on?","cards":["shoot","carry","auto-score"],"words":["score","shoot","hub"]},{"name":"Never run out of fuel","ask":"Where will it run out first?","cards":["pick-up","stockpile","human"],"words":["pick up","collect","balls"]},{"name":"Get across","ask":"Over the bump or under the trench?","cards":["trench","bump"],"words":["cross","over","under"]},{"name":"Climb the tower","ask":"Which rung is worth stopping early for?","cards":["climb-low","climb-high","climb-auto"],"words":["climb","hang","tower"]},{"name":"Slow them down","ask":"When does it hurt them the most?","cards":["defend"],"words":["defense","block","steal","annoy"]},{"name":"Help a partner","ask":"What can almost every robot do?","cards":[],"words":["partner","teammate","help","path","clear"]}]}</script>
+<script src="../three.min.js"></script>
+<script src="../world.js"></script>
+<script src="../pics.js"></script>
+<script src="../robots.js"></script>
+<script src="../live.js"></script>
+<script src="board.js"></script>
+</body>
+</html>
