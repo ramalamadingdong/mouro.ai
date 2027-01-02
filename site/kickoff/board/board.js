@@ -151,12 +151,13 @@ const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60
 /** Text as big as fits: the first idea fills the wall, and the fortieth is still on it. */
 const SIZES = [3, 2.6, 2.25, 1.95, 1.7, 1.5, 1.35, 1.2, 1.05, 0.92, 0.8, 0.7, 0.6, 0.5];
 const fits = [];
-function fit(from, inner) { const box = el("div", { class: "fit" }, inner); fits.push([box, inner, from]); return box; }
+/** `wide`: it has columns that can run out of width before they run out of height. */
+function fit(from, inner, wide = false) { const box = el("div", { class: "fit" }, inner); fits.push([box, inner, from, wide]); return box; }
 function fitAll() {
   const narrow = matchMedia("(max-width:820px)").matches;
-  for (const [box, inner, from] of fits) {
+  for (const [box, inner, from, wide] of fits) {
     if (narrow) { inner.style.fontSize = "1.1em"; continue; }
-    for (const z of SIZES) if (z <= from) { inner.style.fontSize = z + "em"; if (box.scrollHeight <= box.clientHeight + 1) break; }
+    for (const z of SIZES) if (z <= from) { inner.style.fontSize = z + "em"; if (box.scrollHeight <= box.clientHeight + 1 && (!wide || box.scrollWidth <= box.clientWidth + 1)) break; }
   }
 }
 addEventListener("resize", fitAll);
@@ -337,7 +338,7 @@ const VIEWS = [
       el("span", { class: "trio num" }, [[m.motors, limit ? `of ${limit} motors${m.motors > limit ? `, ${m.motors - limit} too many` : ""}` : "motors"], [`${m.fine} of 10`, "matches where nothing breaks"], [m.points, "points a match"]].map(([v, l]) => el("span", {}, el("span", { class: "big" }, String(v)), el("small", { class: "quiet" }, l))))),
       fit(1.35, el("div", { class: "costs" }, [["get", "hold", "move"], ["score", "climb", "other"]].map((half, right) => el("div", {}, jobs.some(([j]) => half.includes(j)) && el("div", { class: `cost head quiet${right ? " full" : ""}` }, ["", "Motors", "Breaks in _ of 10 matches", ...(right ? ["Times a match", "Points each"] : []), ""].map((t) => el("span", {}, t))),
         jobs.filter(([j]) => half.includes(j)).map(([j, title, list]) => { const on = list.filter((p) => !p.cut).length; return [el("p", { class: "job" }, el("b", {}, title), on > 1 && j !== "other" && el("span", { class: "lit" }, ` ${on} ways. Need them all?`)), list.map((p) => { const from = members.filter((b) => b.parts.includes(p.part)).length; return el("div", { class: `cost${right ? " full" : ""}${p.cut ? " off" : ""}` }, el("span", { class: "what" }, pic(kindOf(p.part), null), el("span", {}, el("b", {}, partName(p.part)), members.length > 1 && from > 0 && el("small", { class: "quiet" }, `${from} of ${members.length} robots`))), num(p, "motors", "motors", 12), num(p, "breaks", "breaks in how many of 10 matches", 10), right ? [num(p, "times", "times a match", 500), num(p, "points", "points each", 200)] : null, el("button", { class: p.cut ? "gold" : "", "aria-label": `${p.cut ? "Put back" : "Cut"} ${partName(p.part)}`, onclick: () => change(() => (p.cut = !p.cut)) }, p.cut ? "Undo cut" : "Cut")); })]; }))),
-        !r.parts.length && el("p", { class: "quiet" }, "Nothing on these robots yet."))));
+        !r.parts.length && el("p", { class: "quiet" }, "Nothing on these robots yet.")), true));
   },
   function picks() {
     if (!S.crews.length) return middle(el("p", { class: "big", style: "font-size:2em" }, "No groups yet"), el("p", { class: "quiet" }, "Put the robots in groups first."));
