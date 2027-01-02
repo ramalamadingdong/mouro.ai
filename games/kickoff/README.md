@@ -6,7 +6,8 @@ build a robot, `board/` is the board on the projector. This folder holds just th
 
 The board opens a room when it gets to "Build robots" and shows its five-letter
 code. Students go to `/kickoff`, type the code, and their robot is on the board
-while they build it. No login: the server gives each browser tab a random id.
+while they build it. The QR code beside it (`site/kickoff/qr.js`) opens the same
+page with the room already filled in. No login: the server gives each browser tab a random id.
 Never add student names or anything else about a person.
 
 **Every new season**, edit `site/kickoff/season.js` and nothing else: parts to hide,

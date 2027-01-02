@@ -539,11 +539,14 @@ function landed() {
 }
 function setOpen(open) { S.room.open = open; keep(); live.set(`rooms/${S.room.code}/meta/open`, open); render(); }
 function leaveRoom() { if (S.room && up) live.set(`rooms/${S.room.code}`, null); unwatch?.(); unwatch = arrivals = null; roomAt = ""; }
+/** The students' page with the room already filled in, as a QR code. Tap it to make it big enough for the back row. */
+const joinCode = (code, how) => { const n = el(how.onclick ? "button" : "div", how); n.innerHTML = qr(`${location.origin}/kickoff#${code}`); return n; };
+const bigCode = (code) => openBox("Scan to build a robot", el("div", { style: "text-align:center" }, joinCode(code, { class: "qr huge", role: "img", "aria-label": "QR code for the robot builder" }), el("p", { style: "font-size:1.5em;margin-top:.6em" }, "Or go to ", el("b", {}, `${location.host}/kickoff`), ", room ", el("b", { class: "lit" }, code))));
 /** The robots, with how to get in above them when this board is live. */
 function wall(robots) {
   goLive(); if (!LIVE_HERE) return fit(1.3, robots); if (up && !S.room) enter();
   const r = S.room; return el("div", { class: "live-wall" }, el("div", { class: "join" }, !up || !r ? el("p", { class: "quiet" }, "Connecting. Robots built here still work.")
-    : r.open ? [el("p", {}, "Go to ", el("b", {}, `${location.host}/kickoff`)), el("p", {}, "Room ", el("b", { class: "big lit" }, r.code)), el("button", { onclick: () => setOpen(false) }, "Close the room")]
+    : r.open ? [el("p", {}, "Go to ", el("b", {}, `${location.host}/kickoff`)), el("p", {}, "Room ", el("b", { class: "big lit" }, r.code)), el("button", { onclick: () => setOpen(false) }, "Close the room"), joinCode(r.code, { class: "qr", "aria-label": "QR code for the robot builder. Make it bigger", title: "Make it bigger", onclick: () => bigCode(r.code) })]
     : [el("p", {}, "The room is closed. Nobody can change their robot now."), el("button", { class: "gold", onclick: () => setOpen(true) }, "Open it again")]), fit(1.3, robots));
 }
 
